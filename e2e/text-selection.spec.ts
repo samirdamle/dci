@@ -241,9 +241,21 @@ test.describe('text selection', () => {
       .getByRole('link', { name: /Alpine/ })
       .first()
       .click();
-    const creditLimit = page.locator('[data-dci*="CreditLimit"]');
-    await dragSelect(page, creditLimit);
-    // The drag really did select the private value's text…
+    const creditLimitValue = page.locator('[data-dci*="CreditLimit"] dd');
+    // Select the private value with the Selection API, not a mouse drag:
+    // a real drag across this short value never initiates a native
+    // selection under headless Chromium 159 on the CI runner (see #121),
+    // while the same drag works locally — and the drag mechanism itself
+    // is already covered by the Org-notes tests. The point here is what
+    // DCI does with a live private range.
+    await creditLimitValue.evaluate((dd) => {
+      const range = document.createRange();
+      range.selectNodeContents(dd);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    });
+    // The selection really does cover the private value's text…
     expect(await liveSelection(page)).not.toBe('');
     // …but no pill appears for it, and Alt+Enter captures nothing.
     await expect.poll(() => pillVisible(page)).toBe(false);
