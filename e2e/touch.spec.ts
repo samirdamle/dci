@@ -43,7 +43,13 @@ test.describe('touch screens', () => {
     await expect(status).toHaveAttribute('data-done');
   });
 
-  test('a long press starts Select mode, taps add, Done ends it', async ({ app, page }) => {
+  test('a long press starts Select mode, taps add, Done ends it', async ({
+    app,
+    page,
+    browserName,
+  }) => {
+    // Long press needs CDP touch events, which exist only in Chromium (#125).
+    test.skip(browserName !== 'chromium', 'long press needs CDP touch events (Chromium-only)');
     await app.open('/sales/opportunities');
     const opps = new RecordTable(page, 'Opportunities');
     const bar = page.getByTestId('select-mode-bar');
@@ -67,7 +73,10 @@ test.describe('touch screens', () => {
   test('in Select mode a drag draws the selection box instead of scrolling', async ({
     app,
     page,
+    browserName,
   }) => {
+    // Touch drag needs CDP touch events, which exist only in Chromium (#125).
+    test.skip(browserName !== 'chromium', 'touch drag needs CDP touch events (Chromium-only)');
     await app.open('/sales/opportunities');
     const opps = new RecordTable(page, 'Opportunities');
     const bar = page.getByTestId('select-mode-bar');

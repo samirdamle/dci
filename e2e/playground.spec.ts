@@ -96,7 +96,16 @@ test.describe('playground', () => {
     await expect(page.getByRole('note')).toHaveCount(0);
   });
 
-  test('has no axe violations with the drawer and custom chat open', async ({ page }) => {
+  test('has no axe violations with the drawer and custom chat open', async ({
+    page,
+    browserName,
+  }) => {
+    // Firefox crashes the tab while axe scans the shadow-DOM UI (#126);
+    // Chromium covers the same DOM.
+    test.skip(
+      browserName !== 'chromium',
+      'axe crashes the Firefox tab on the shadow-DOM UI (#126)',
+    );
     await open(page, '/sales');
     await page.getByRole('button', { name: 'Playground' }).click();
     await choose(page, 'Chat UI', 'Custom shadcn chat');
