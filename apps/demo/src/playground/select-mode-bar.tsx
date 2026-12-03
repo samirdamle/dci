@@ -57,19 +57,19 @@ export function SelectModeBar({ floating = false, always = false, className }: S
                 <X />
               </Button>
               {!chat.open && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full"
-                  onClick={() => chat.setOpen(true)}
-                >
+                <Button size="sm" className="rounded-full" onClick={() => chat.setOpen(true)}>
                   <MessageCircle />
                   Ask
                 </Button>
               )}
             </>
           )}
-          <Button size="sm" className="rounded-full" onClick={() => mode.setOn(false)}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            onClick={() => mode.setOn(false)}
+          >
             <Check />
             Done
           </Button>
