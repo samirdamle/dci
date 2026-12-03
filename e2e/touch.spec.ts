@@ -110,6 +110,15 @@ test.describe('touch screens', () => {
     await bar.getByRole('button', { name: 'Select' }).tap();
     await opps.rows.nth(0).locator('td').first().tap();
     await opps.rows.nth(1).locator('td').first().tap();
+    // Ask opens the chat, so it is the bar's primary button; Done is secondary (#133).
+    await expect(bar.getByRole('button', { name: 'Ask' })).toHaveAttribute(
+      'data-variant',
+      'default',
+    );
+    await expect(bar.getByRole('button', { name: 'Done' })).toHaveAttribute(
+      'data-variant',
+      'outline',
+    );
     await expect(chat).toHaveCount(0);
     await bar.getByRole('button', { name: 'Ask' }).tap();
     await expect(chat.locator('.chip .marker')).toHaveText(['A', 'B']);
