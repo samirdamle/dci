@@ -59,7 +59,7 @@ export const TEXT_PILL_CSS = `
   background: var(--dci-accent); color: var(--dci-on-accent);
   box-shadow: var(--dci-shadow);
   font: 600 13px/1.4 var(--dci-font, system-ui, sans-serif);
-  cursor: pointer; white-space: nowrap;
+  cursor: pointer; white-space: nowrap; touch-action: manipulation;
 }
 .text-pill[data-visible='true'] { display: block; }
 .text-pill:hover { filter: brightness(1.08); }
@@ -157,8 +157,12 @@ export function createTextPill(options: TextPillOptions): TextPill {
   let shownItem: TextSelectionItem | null = null;
   let destroyed = false;
   let settleFrame = 0;
-  /** A mouse/touch press is in progress: the selection has not settled yet. */
+  /** A mouse/touch press on the page is in progress: the selection has not settled yet. */
   let pressing = false;
+  /** A press started on the pill itself; keep the pill alive if iOS collapses the selection before click. */
+  let pillPressing = false;
+  let pressedItem: TextSelectionItem | null = null;
+  let pillReleaseTimer: ReturnType<typeof setTimeout> | undefined;
 
   function label(open: boolean): string {
     return open ? '+ Add to chat' : (plumbing?.actionLabel ?? 'Ask about this');
@@ -249,7 +253,23 @@ export function createTextPill(options: TextPillOptions): TextPill {
     if (!settleFrame) setTimeout(run, 0);
   }
 
+  function startPillPress() {
+    clearTimeout(pillReleaseTimer);
+    pillReleaseTimer = undefined;
+    if (pillPressing) return;
+    pillPressing = true;
+    pressedItem = plumbing?.getLiveItem() ?? shownItem;
+  }
+
+  function clearPillPress() {
+    clearTimeout(pillReleaseTimer);
+    pillReleaseTimer = undefined;
+    pillPressing = false;
+    pressedItem = null;
+  }
+
   function onSelectionChange() {
+    if (pillPressing) return;
     if (!visible) {
       scheduleRefresh();
       return;
@@ -272,8 +292,8 @@ export function createTextPill(options: TextPillOptions): TextPill {
     // press on the pill itself — the pill would hide on pointerdown, the
     // mouseup would land on the page, and the button would never receive
     // the click. Read the real target from the composed path instead.
-    const target = (e.composedPath()[0] as Node | null) ?? (e.target as Node | null);
-    if (target && button.contains(target)) return;
+    const target = (e.composedPath()[0] as EventTarget | null) ?? e.target;
+    if (target instanceof Node && button.contains(target)) return;
     // A press inside the selection itself keeps the pill.
     if (shownItem && target instanceof Node && rangeContainsTarget(shownItem.range, target)) return;
     hide();
@@ -294,8 +314,10 @@ export function createTextPill(options: TextPillOptions): TextPill {
   }
 
   async function onTap() {
-    if (!plumbing?.enabled || !shownItem) return;
-    const item = plumbing.captureLive();
+    const snapshot = pressedItem ?? shownItem;
+    clearPillPress();
+    if (!plumbing?.enabled || !snapshot) return;
+    const item = plumbing.captureLive() ?? (plumbing.addItem(snapshot) ? snapshot : null);
     hide();
     if (!item) return;
     const marker = item.node.marker;
@@ -305,15 +327,42 @@ export function createTextPill(options: TextPillOptions): TextPill {
     );
   }
 
-  function onPressStart() {
+  function onPressStart(e: PointerEvent) {
+    const target = (e.composedPath()[0] as EventTarget | null) ?? e.target;
+    if (target instanceof Node && button.contains(target)) {
+      startPillPress();
+      return;
+    }
     pressing = true;
   }
 
-  function onPressEnd() {
+  function onPressEnd(e: Event) {
     pressing = false;
+    if (pillPressing) {
+      if (e.type === 'pointercancel') {
+        clearPillPress();
+        scheduleRefresh();
+      } else {
+        // Fallback cleanup if the user slid off the pill and click never fires.
+        clearTimeout(pillReleaseTimer);
+        pillReleaseTimer = setTimeout(() => {
+          if (!destroyed && pillPressing) {
+            clearPillPress();
+            scheduleRefresh();
+          }
+        }, 400);
+      }
+      return;
+    }
     scheduleRefresh();
   }
 
+  const onButtonPressStart = () => {
+    startPillPress();
+  };
+
+  button.addEventListener('touchstart', onButtonPressStart, { passive: true });
+  button.addEventListener('pointerdown', onButtonPressStart);
   button.addEventListener('click', () => void onTap());
   document.addEventListener('selectionchange', onSelectionChange);
   window.addEventListener('pointerdown', onPressStart, true);
@@ -333,9 +382,12 @@ export function createTextPill(options: TextPillOptions): TextPill {
     hide,
     destroy() {
       destroyed = true;
+      clearPillPress();
       if (settleFrame && typeof cancelAnimationFrame === 'function')
         cancelAnimationFrame(settleFrame);
       settleFrame = 0;
+      button.removeEventListener('touchstart', onButtonPressStart);
+      button.removeEventListener('pointerdown', onButtonPressStart);
       document.removeEventListener('selectionchange', onSelectionChange);
       window.removeEventListener('pointerdown', onPressStart, true);
       window.removeEventListener('pointerup', onPressEnd, true);

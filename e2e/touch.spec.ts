@@ -105,6 +105,34 @@ test.describe('touch screens', () => {
     const pill = page.locator('dci-root .text-pill');
     await expect(pill).toHaveAttribute('data-visible', 'true');
     await expect(pill).toHaveText('Ask about this');
+
+    // Simulate iOS Safari collapsing the native selection on tap before click fires.
+    await page.evaluate(() => {
+      const btn = document
+        .querySelector('dci-root')!
+        .shadowRoot!.querySelector<HTMLButtonElement>('.text-pill')!;
+      btn.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          composed: true,
+          pointerType: 'touch',
+        }),
+      );
+      window.getSelection()?.removeAllRanges();
+      document.dispatchEvent(new Event('selectionchange'));
+      btn.dispatchEvent(
+        new PointerEvent('pointerup', {
+          bubbles: true,
+          composed: true,
+          pointerType: 'touch',
+        }),
+      );
+      btn.click();
+    });
+
+    await expect(app.chat.root).toBeVisible();
+    await expect(app.chat.chips).toHaveCount(1);
+    await expect(app.chat.chips).toHaveText(['Summit 4P Tent']);
   });
 
   test('in Select mode a drag draws the selection box instead of scrolling', async ({

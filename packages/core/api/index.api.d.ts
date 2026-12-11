@@ -488,7 +488,7 @@ interface TextPill {
     hide(): boolean;
     destroy(): void;
 }
-declare const TEXT_PILL_CSS = "\n.text-pill {\n  position: fixed; z-index: 1; display: none;\n  padding: 6px 12px; border-radius: 999px;\n  border: 1px solid var(--dci-border);\n  background: var(--dci-accent); color: var(--dci-on-accent);\n  box-shadow: var(--dci-shadow);\n  font: 600 13px/1.4 var(--dci-font, system-ui, sans-serif);\n  cursor: pointer; white-space: nowrap;\n}\n.text-pill[data-visible='true'] { display: block; }\n.text-pill:hover { filter: brightness(1.08); }\n";
+declare const TEXT_PILL_CSS = "\n.text-pill {\n  position: fixed; z-index: 1; display: none;\n  padding: 6px 12px; border-radius: 999px;\n  border: 1px solid var(--dci-border);\n  background: var(--dci-accent); color: var(--dci-on-accent);\n  box-shadow: var(--dci-shadow);\n  font: 600 13px/1.4 var(--dci-font, system-ui, sans-serif);\n  cursor: pointer; white-space: nowrap; touch-action: manipulation;\n}\n.text-pill[data-visible='true'] { display: block; }\n.text-pill:hover { filter: brightness(1.08); }\n";
 /** Whether `node` sits inside an editable field or DCI's own UI. */
 declare function isTextSelectionTarget(node: Node | null): boolean;
 /**
