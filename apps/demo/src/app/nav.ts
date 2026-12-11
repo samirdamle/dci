@@ -2,6 +2,7 @@ import {
   Briefcase,
   Building2,
   Columns3,
+  FileText,
   Home,
   Mail,
   Megaphone,
@@ -37,6 +38,7 @@ export const APPS: CrmApp[] = [
       { label: 'Pipeline', to: '/sales/pipeline', icon: Columns3 },
       { label: 'Accounts', to: '/sales/accounts', icon: Building2 },
       { label: 'Leads', to: '/sales/leads', icon: UserPlus },
+      { label: 'Briefs & Catalog', to: '/sales/briefs', icon: FileText },
     ],
   },
   {

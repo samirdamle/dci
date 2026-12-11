@@ -46,6 +46,15 @@ export const ACTIONS: ActionsConfig = {
   ],
   journey: [{ id: 'journey-performance', label: 'Summarize journey performance' }],
   segment: [{ id: 'describe-audience', label: 'Describe this audience' }],
+  vendor: [
+    { id: 'vendor-exposure', label: 'Pipeline & supply exposure' },
+    { id: 'compare-vendors', label: 'Compare selected', when: several },
+  ],
+  'product-metric': [
+    { id: 'product-deals', label: 'Find open deals for this product' },
+    { id: 'compare-products', label: 'Compare selected', when: several },
+  ],
+  brief: [{ id: 'summarize', label: 'Summarize' }],
   '*': [{ id: 'summarize', label: 'Summarize' }],
 };
 
