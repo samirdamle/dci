@@ -199,4 +199,29 @@ describe('text pill', () => {
     expect(disabled.visible).toBe(false);
     disabled.destroy();
   });
+
+  it('shows after pointercancel or pointerup on touch without a mouseup event', async () => {
+    const f = mountFixture('<p id="p">Q3 focus: convert Proposal-stage deals before winter.</p>');
+    const item = makeTextItem(f.get('#p'), 'convert Proposal-stage');
+    stubRect(item.range);
+    const { plumbing } = plumbingFor(item);
+    const pill = createTextPill({ plumbing });
+
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    pill.refresh();
+    expect(pill.visible).toBe(false);
+
+    window.dispatchEvent(
+      new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch' }),
+    );
+    await frame();
+    expect(pill.visible).toBe(true);
+
+    pill.hide();
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+    await frame();
+    expect(pill.visible).toBe(true);
+    pill.destroy();
+  });
 });

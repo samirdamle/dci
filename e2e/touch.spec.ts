@@ -43,19 +43,29 @@ test.describe('touch screens', () => {
     await expect(status).toHaveAttribute('data-done');
   });
 
-  test('a long press starts Select mode, taps add, Done ends it', async ({
+  test('long press leaves Select mode off for text selection; Select button starts it, Done ends it', async ({
     app,
     page,
     browserName,
   }) => {
     // Long press needs CDP touch events, which exist only in Chromium (#125).
     test.skip(browserName !== 'chromium', 'long press needs CDP touch events (Chromium-only)');
-    await app.open('/sales/opportunities');
-    const opps = new RecordTable(page, 'Opportunities');
+    await app.open('/sales/briefs');
     const bar = page.getByTestId('select-mode-bar');
     await expect(bar.getByRole('button', { name: 'Select' })).toBeVisible();
 
+    const para = page.locator('p', { hasText: 'Cascade Technical Textiles manufactures' }).first();
+    await longPress(page, para);
+    await expect(page.getByTestId('crm-content')).not.toHaveClass(/dci-select-mode/);
+    await expect(bar.getByRole('button', { name: 'Select' })).toBeVisible();
+
+    await app.open('/sales/opportunities');
+    const opps = new RecordTable(page, 'Opportunities');
     await longPress(page, opps.rows.nth(0).locator('td').first());
+    await expect(page.getByTestId('crm-content')).not.toHaveClass(/dci-select-mode/);
+
+    await bar.getByRole('button', { name: 'Select' }).tap();
+    await opps.rows.nth(0).locator('td').first().tap();
     await expect(bar).toContainText('1 selected');
     await expect(page.locator('html')).not.toHaveClass(/dci-select-mode/);
     await expect(page.getByTestId('crm-content')).toHaveClass(/dci-select-mode/);
@@ -68,6 +78,33 @@ test.describe('touch screens', () => {
     await expect(page.getByTestId('crm-content')).not.toHaveClass(/dci-select-mode/);
     await opps.rows.nth(2).locator('td').first().tap();
     await expect(bar.getByRole('button', { name: 'Select' })).toBeVisible();
+  });
+
+  test('text selection on touch shows the Ask pill after pointercancel', async ({ app, page }) => {
+    await app.open('/sales/briefs');
+    const para = page.locator('p', { hasText: 'Cascade Technical Textiles manufactures' }).first();
+    await para.scrollIntoViewIfNeeded();
+    await para.evaluate((el) => {
+      window.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+      );
+      const range = document.createRange();
+      const node = el.firstChild!;
+      const text = node.textContent ?? '';
+      const start = text.indexOf('Summit 4P Tent');
+      range.setStart(node, start);
+      range.setEnd(node, start + 14);
+      const sel = window.getSelection()!;
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+      window.dispatchEvent(
+        new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch' }),
+      );
+    });
+    const pill = page.locator('dci-root .text-pill');
+    await expect(pill).toHaveAttribute('data-visible', 'true');
+    await expect(pill).toHaveText('Ask about this');
   });
 
   test('in Select mode a drag draws the selection box instead of scrolling', async ({

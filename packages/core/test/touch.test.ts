@@ -154,9 +154,22 @@ describe('select mode', () => {
 });
 
 describe('long press', () => {
-  it('turns select mode on and selects the node', () => {
+  it('is off by default so mobile long press stays free for native text selection', () => {
     vi.useFakeTimers();
     const { f, dci, modes } = setup();
+    touchDown(f.get('#a'));
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    f.get('#a').dispatchEvent(menu);
+    expect(modes).toEqual([]);
+    expect(dci.input.isLocked()).toBe(false);
+    expect(dci.selection.get()).toEqual([]);
+    expect(menu.defaultPrevented).toBe(false);
+  });
+
+  it('turns select mode on and selects the node when enabled', () => {
+    vi.useFakeTimers();
+    const { f, dci, modes } = setup({ bindings: { longPress: true } });
     dci.selection.set([f.get('#c')]);
     touchDown(f.get('#a-text'));
     vi.advanceTimersByTime(LONG_PRESS_MS);
@@ -170,7 +183,7 @@ describe('long press', () => {
 
   it("only swallows the press's own click, not the next tap", () => {
     vi.useFakeTimers();
-    const { f } = setup();
+    const { f } = setup({ bindings: { longPress: true } });
     const button = document.createElement('button');
     button.setAttribute('data-dci-ui', '');
     f.root.appendChild(button);
@@ -183,7 +196,7 @@ describe('long press', () => {
 
   it('a short press, a scroll or a mouse does nothing', () => {
     vi.useFakeTimers();
-    const { f, dci } = setup();
+    const { f, dci } = setup({ bindings: { longPress: true } });
     touchDown(f.get('#a'));
     vi.advanceTimersByTime(LONG_PRESS_MS / 2);
     touchEvent(f.get('#a'), 'pointerup');
@@ -197,7 +210,7 @@ describe('long press', () => {
 
   it('skips unannotated elements and text fields', () => {
     vi.useFakeTimers();
-    const { f, dci } = setup();
+    const { f, dci } = setup({ bindings: { longPress: true } });
     touchDown(f.get('#plain'));
     vi.advanceTimersByTime(LONG_PRESS_MS);
     touchDown(f.get('#field'));
@@ -205,21 +218,13 @@ describe('long press', () => {
     expect(dci.input.isLocked()).toBe(false);
   });
 
-  it('takes over the context menu on the node', () => {
+  it('takes over the context menu on the node when enabled', () => {
     vi.useFakeTimers();
-    const { f, dci } = setup();
+    const { f, dci } = setup({ bindings: { longPress: true } });
     touchDown(f.get('#b'));
     const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     f.get('#b').dispatchEvent(menu);
     expect(menu.defaultPrevented).toBe(true);
     expect(ids(dci.selection.get())).toEqual(['b']);
-  });
-
-  it('can be turned off', () => {
-    vi.useFakeTimers();
-    const { f, dci } = setup({ bindings: { longPress: false } });
-    touchDown(f.get('#a'));
-    vi.advanceTimersByTime(LONG_PRESS_MS);
-    expect(dci.input.isLocked()).toBe(false);
   });
 });

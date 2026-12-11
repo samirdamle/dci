@@ -349,7 +349,7 @@ interface Bindings {
     windowSelect: boolean;
     /** Mod+Double-click selects same-type siblings (double-tap in Select mode). */
     selectSameType: boolean;
-    /** Long-pressing a node on a touch screen turns Select mode on and selects it. */
+    /** Long-pressing a node on a touch screen turns Select mode on and selects it (default `false`). */
     longPress: boolean;
     /** Capture a live text range (when one exists); `false` disables the keyboard path only. Default `'Alt+Enter'`. */
     textSelect: string | false;
