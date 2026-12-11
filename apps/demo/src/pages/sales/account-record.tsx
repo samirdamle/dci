@@ -5,6 +5,7 @@ import { OwnerAvatar, RecordHeader, RecordTable, RelatedList, StatusBadge } from
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Contact, Opportunity } from '@/data';
+import { buildAccountBrief } from '@/data/briefs';
 import {
   accountAnnotation,
   contactAnnotation,
@@ -12,7 +13,7 @@ import {
   taskAnnotation,
 } from '@/lib/annotations';
 import { useLookups } from '@/lib/lookups';
-import { formatDate, money, moneyShort, useOrg } from '@/lib/org';
+import { formatDate, money, moneyShort, today, useOrg } from '@/lib/org';
 
 /** Deep hierarchy: account › related list › record › field. `CreditLimit` is private. */
 export function AccountRecordPage() {
@@ -37,6 +38,7 @@ export function AccountRecordPage() {
   const activities = org.Task.filter((t) => t.WhatId === id || oppIds.has(t.WhatId)).sort((a, b) =>
     b.ActivityDate.localeCompare(a.ActivityDate),
   );
+  const brief = buildAccountBrief(account, org, owner?.Name ?? 'Account Executive', today());
 
   return (
     <div className="space-y-6">
@@ -85,6 +87,7 @@ export function AccountRecordPage() {
           <TabsTrigger value="contacts">Contacts ({contacts.length})</TabsTrigger>
           <TabsTrigger value="opportunities">Opportunities ({opps.length})</TabsTrigger>
           <TabsTrigger value="activities">Activities ({activities.length})</TabsTrigger>
+          <TabsTrigger value="brief">Account Brief</TabsTrigger>
         </TabsList>
         <Card className="mt-2">
           <CardContent>
@@ -157,6 +160,20 @@ export function AccountRecordPage() {
                   ))}
                 </ol>
               </RelatedList>
+            </TabsContent>
+            <TabsContent value="brief">
+              <div
+                className="space-y-3 text-sm leading-6 text-foreground/90"
+                {...dci({
+                  id: brief.Id,
+                  type: 'brief',
+                  label: `${account.Name} brief`,
+                })}
+              >
+                {brief.Paragraphs.map((paragraph, i) => (
+                  <p key={i}>{paragraph}</p>
+                ))}
+              </div>
             </TabsContent>
           </CardContent>
         </Card>

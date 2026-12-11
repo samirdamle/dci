@@ -34,4 +34,11 @@ export const ACTION_INSTRUCTIONS: Record<string, string> = {
   'journey-performance':
     'Summarize how this journey performs step by step, and where it loses people.',
   'describe-audience': 'Describe who is in this audience segment and how to market to them.',
+  'vendor-exposure':
+    'Summarize this vendor’s lead times, gross margins, and which open opportunities depend on its products.',
+  'compare-vendors': 'Compare the selected vendors on lead time, SLA, margins, and open pipeline.',
+  'product-deals':
+    'List the open opportunities quoting this product and note any margin or lead-time considerations.',
+  'compare-products':
+    'Compare the selected products on unit price, gross margin, lead time, and open pipeline.',
 };

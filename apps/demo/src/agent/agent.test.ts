@@ -119,6 +119,53 @@ describe('mock responder', () => {
     }
     expect(seen).toHaveLength(1);
   });
+
+  it('compares vendors, product metrics, and text excerpts against live records', async () => {
+    const store = fresh();
+    const vendorRes = await run(
+      store,
+      request('Compare these vendors', [
+        node('vnd.cascade', 'vendor', 'Cascade Technical Textiles'),
+        node('vnd.kestrel', 'vendor', 'Kestrel Alpine Hardware'),
+      ]),
+    );
+    expect(vendorRes.text).toContain('Cascade Technical Textiles');
+    expect(vendorRes.text).toContain('Kestrel Alpine Hardware');
+
+    const textRes = await run(
+      store,
+      request('Compare A and B', [
+        {
+          marker: 'A',
+          label: 'Summit 4P Tent orders above 150 units face a 42-day lead time.',
+          data: {},
+          source: 'text',
+          text: {
+            excerpt: 'Summit 4P Tent orders above 150 units face a 42-day lead time.',
+            truncated: false,
+            start: { path: 'main p', offset: 0 },
+            end: { path: 'main p', offset: 60 },
+          },
+        },
+        {
+          marker: 'B',
+          label: 'Daypack 22L carries a 55% margin and ships within 14 days.',
+          data: {},
+          source: 'text',
+          text: {
+            excerpt: 'Daypack 22L carries a 55% margin and ships within 14 days.',
+            truncated: false,
+            start: { path: 'main p:nth-child(2)', offset: 0 },
+            end: { path: 'main p:nth-child(2)', offset: 59 },
+          },
+        },
+      ]),
+    );
+    expect(textRes.text).toContain('[A]');
+    expect(textRes.text).toContain('[B]');
+    expect(textRes.text).toContain('Summit 4P Tent');
+    expect(textRes.text).toContain('Daypack 22L');
+  });
 });
 
 describe('CRM tools', () => {
