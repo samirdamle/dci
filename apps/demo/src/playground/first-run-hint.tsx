@@ -39,8 +39,8 @@ export function FirstRunHint() {
       <p className="flex-1">
         {touch ? (
           <>
-            Tap Select below (or long-press a record), then tap any record, tile or chart bar and
-            ask about it.
+            Tap Select below, then tap any record, tile or chart bar and ask about it. Or select
+            text to ask about words.
           </>
         ) : (
           <>

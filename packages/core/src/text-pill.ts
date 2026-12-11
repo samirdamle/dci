@@ -317,6 +317,8 @@ export function createTextPill(options: TextPillOptions): TextPill {
   button.addEventListener('click', () => void onTap());
   document.addEventListener('selectionchange', onSelectionChange);
   window.addEventListener('pointerdown', onPressStart, true);
+  window.addEventListener('pointerup', onPressEnd, true);
+  window.addEventListener('pointercancel', onPressEnd, true);
   window.addEventListener('mouseup', onPressEnd, true);
   window.addEventListener('pointerdown', onPointerDown, true);
   window.addEventListener('scroll', onScrollResize, true);
@@ -336,6 +338,8 @@ export function createTextPill(options: TextPillOptions): TextPill {
       settleFrame = 0;
       document.removeEventListener('selectionchange', onSelectionChange);
       window.removeEventListener('pointerdown', onPressStart, true);
+      window.removeEventListener('pointerup', onPressEnd, true);
+      window.removeEventListener('pointercancel', onPressEnd, true);
       window.removeEventListener('mouseup', onPressEnd, true);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('scroll', onScrollResize, true);
