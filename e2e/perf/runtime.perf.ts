@@ -63,9 +63,17 @@ async function listeners(cdp: CDPSession, expression: string) {
 }
 
 test.describe('runtime budgets', () => {
-  test('idle: only keydown/keyup/blur listeners and no long tasks until armed', async ({
-    page,
-  }) => {
+  /** Listeners `after` adds over `before`, one entry per added listener. */
+  function addedListeners(before: string[], after: string[]) {
+    return after
+      .filter((t, i, all) => all.indexOf(t) === i)
+      .flatMap((t) => {
+        const n = after.filter((x) => x === t).length - before.filter((x) => x === t).length;
+        return Array(Math.max(0, n)).fill(t) as string[];
+      });
+  }
+
+  test('idle: the documented idle listener set and no long tasks until armed', async ({ page }) => {
     await open(page, 1000);
     const cdp = await page.context().newCDPSession(page);
     const before = await listeners(cdp, 'window');
@@ -73,14 +81,37 @@ test.describe('runtime budgets', () => {
     await page.evaluate(() => window.fixture.create());
     const after = await listeners(cdp, 'window');
     const docAfter = await listeners(cdp, 'document');
-    const added = after
-      .filter((t, i, all) => all.indexOf(t) === i)
-      .flatMap((t) => {
-        const n = after.filter((x) => x === t).length - before.filter((x) => x === t).length;
-        return Array(Math.max(0, n)).fill(t) as string[];
-      });
-    expect(added.sort()).toEqual(['blur', 'keydown', 'keyup']);
-    expect(docAfter).toEqual(docBefore);
+    // The idle listener set, by feature. The budget's original "only
+    // keydown/keyup/blur" predates the two features that must listen while
+    // idle — a drag or a long press cannot be detected without it:
+    // - input: keydown, keyup, blur (arm/disarm)
+    // - touch (Select mode / long press): pointerdown x2, pointermove,
+    //   pointerup, pointercancel, scroll, contextmenu
+    // - text selection (pill): pointerdown x2, mouseup, scroll, resize,
+    //   keydown (Alt+Enter / Esc for the pill)
+    // Sorted, as `added` is.
+    const added = addedListeners(before, after);
+    expect(added.sort()).toEqual([
+      'blur',
+      'contextmenu',
+      'keydown',
+      'keydown',
+      'keyup',
+      'mouseup',
+      'pointercancel',
+      'pointerdown',
+      'pointerdown',
+      'pointerdown',
+      'pointerdown',
+      'pointermove',
+      'pointerup',
+      'resize',
+      'scroll',
+      'scroll',
+    ]);
+    // Text selection watches the selection on the document; nothing else
+    // may add document listeners at idle.
+    expect(addedListeners(docBefore, docAfter).sort()).toEqual(['selectionchange']);
     const idle = await frames(page, () => page.waitForTimeout(1500));
     expect(idle.longTasks).toBe(0);
   });

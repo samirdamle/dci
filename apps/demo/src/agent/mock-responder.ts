@@ -1,4 +1,5 @@
 import type { DciContextNode, DciEvent, DciRequest } from '@samirdamle/dci-protocol';
+import { buildBriefsData, PRODUCT_SPECS } from '../data/briefs';
 import { dayOffset } from '../data/random';
 import type { OrgStore } from '../data/store';
 import {
@@ -325,6 +326,94 @@ function answerFor(
     ].join('\n');
   }
 
+  // Vendors and product matrix rows from Briefs & Catalog.
+  const vendorNodes = req.context.filter((c) => c.type === 'vendor');
+  if (vendorNodes.length) {
+    const briefs = buildBriefsData(data, today);
+    const matched = vendorNodes
+      .map((c) => briefs.vendors.find((v) => v.Id === c.id || v.Name === c.label))
+      .filter((v): v is NonNullable<typeof v> => Boolean(v));
+    if (matched.length) {
+      return [
+        matched
+          .map(
+            (v) =>
+              `- **${v.Name}** (${v.Location}): ${pct(v.SlaScore)} SLA, ${v.AvgLeadTimeDays}-day avg lead time, ${usd(v.OpenPipeline)} open pipeline across ${list(v.Products)}.`,
+          )
+          .join('\n'),
+        '',
+        matched.length > 1
+          ? `**Takeaway:** ${[...matched].sort((a, b) => a.AvgLeadTimeDays - b.AvgLeadTimeDays)[0]!.Name} turns fastest (${[...matched].sort((a, b) => a.AvgLeadTimeDays - b.AvgLeadTimeDays)[0]!.AvgLeadTimeDays}d), while ${[...matched].sort((a, b) => b.OpenPipeline - a.OpenPipeline)[0]!.Name} carries the largest open pipeline.`
+          : 'Select a second vendor or product row to compare lead-time and margin tradeoffs.',
+      ].join('\n');
+    }
+  }
+
+  const productNodes = req.context.filter((c) => c.type === 'product-metric');
+  if (productNodes.length) {
+    const briefs = buildBriefsData(data, today);
+    const matched = productNodes
+      .map((c) => briefs.matrix.find((r) => r.Id === c.id || r.Product === c.label))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r));
+    if (matched.length) {
+      return [
+        matched
+          .map(
+            (r) =>
+              `- **${r.Product}** (${r.Vendor}): ${usd(r.UnitPrice)} unit price, ${pct(r.GrossMargin)} margin, ${r.LeadTimeDays}d lead time, ${r.OpenUnits.toLocaleString('en-US')} open units (${usd(r.OpenPipeline)}), top account **${r.TopAccount}**.`,
+          )
+          .join('\n'),
+        '',
+        matched.length > 1
+          ? `**Comparison:** **${[...matched].sort((a, b) => b.GrossMargin - a.GrossMargin)[0]!.Product}** leads on margin (${pct([...matched].sort((a, b) => b.GrossMargin - a.GrossMargin)[0]!.GrossMargin)}), while **${[...matched].sort((a, b) => b.OpenPipeline - a.OpenPipeline)[0]!.Product}** carries the most open pipeline.`
+          : `**Top account:** ${matched[0]!.TopAccount}. Pair with higher-margin accessories to protect blended deal margin.`,
+      ].join('\n');
+    }
+  }
+
+  // Selected text / narrative brief excerpts: cross-reference mentioned products & accounts.
+  const textOf = (c: DciContextNode) => c.text?.excerpt ?? c.fallback?.text ?? c.label ?? '';
+  const excerptText = req.context.map(textOf).join(' ').toLowerCase();
+  const mentionedProducts = PRODUCT_SPECS.filter((s) =>
+    excerptText.includes(s.product.toLowerCase()),
+  );
+  const mentionedAccounts = data.Account.filter((a) => excerptText.includes(a.Name.toLowerCase()));
+  if (
+    mentionedProducts.length ||
+    mentionedAccounts.length ||
+    req.context.some((c) => c.type === 'brief')
+  ) {
+    const briefs = buildBriefsData(data, today);
+    const bullets: string[] = [];
+    for (const c of req.context) {
+      const tag = c.marker ? `[${c.marker}] ` : '';
+      const snippet = (textOf(c) || 'Selection').slice(0, 110);
+      bullets.push(`- ${tag}“${snippet}${snippet.length === 110 ? '…' : ''}”`);
+    }
+    const insights: string[] = [];
+    for (const prod of mentionedProducts.slice(0, 3)) {
+      const row = briefs.matrix.find((r) => r.Product === prod.product);
+      if (row)
+        insights.push(
+          `- **${row.Product}** (${row.Vendor}): ${usd(row.UnitPrice)}, ${pct(row.GrossMargin)} margin, ${row.LeadTimeDays}d lead time, ${usd(row.OpenPipeline)} in open pipeline (top account: ${row.TopAccount}).`,
+        );
+    }
+    for (const acc of mentionedAccounts.slice(0, 2)) {
+      const open = data.Opportunity.filter(
+        (o) => o.AccountId === acc.Id && !o.StageName.startsWith('Closed'),
+      );
+      insights.push(
+        `- **${acc.Name}** (${acc.Health}): ${plural(open.length, 'open deal')} worth ${usd(open.reduce((s, o) => s + o.Amount, 0))}.`,
+      );
+    }
+    return [
+      `Cross-referencing your selection against live Summit Gear records:`,
+      '',
+      ...bullets,
+      ...(insights.length ? ['', '**Live CRM context:**', ...insights] : []),
+    ].join('\n');
+  }
+
   // Everything else (KPIs, chart points, stages, segments, fallback nodes…).
   const n = req.context[0]!;
   const facts = Object.entries(n.data)
@@ -333,7 +422,12 @@ function answerFor(
       ([k, v]) =>
         `- **${k}**: ${typeof v === 'number' && Math.abs(v) >= 1000 ? v.toLocaleString('en-US') : String(v)}`,
     );
-  const what = n.label ?? n.type ?? n.fallback?.text?.slice(0, 60) ?? 'this element';
+  const what =
+    n.label ??
+    n.type ??
+    n.text?.excerpt?.slice(0, 60) ??
+    n.fallback?.text?.slice(0, 60) ??
+    'this element';
   if (n.type === 'stage') {
     const stalled = data.Opportunity.filter((o) => o.StageName === n.label && o.CloseDate < today);
     return [
@@ -346,7 +440,9 @@ function answerFor(
   return [
     `Here is what I can see about **${what}**${n.type ? ` (a \`${n.type}\`)` : ''}:`,
     '',
-    ...(facts.length ? facts : [`- ${n.fallback?.text ?? 'No annotated data.'}`]),
+    ...(facts.length
+      ? facts
+      : [`- ${n.text?.excerpt ?? n.fallback?.text ?? 'No annotated data.'}`]),
     ...(req.context.length > 1
       ? ['', `Plus ${plural(req.context.length - 1, 'more item')} in context.`]
       : []),

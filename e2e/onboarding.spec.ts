@@ -62,6 +62,25 @@ test.describe('onboarding tour', () => {
     await app.dblclick(deals.nth(2));
     await expect(status).toHaveAttribute('data-done');
     await expect(status).toContainText('You’re set');
+    // The Finish button flips from the outline to the default variant when
+    // the last step completes, and its colors animate over 150ms
+    // (`transition-all`). Axe sampled it mid-transition on macOS Firefox
+    // (fg #dcdcdc, 3.84:1) — wait until its text color stops changing first.
+    // The steady states all pass (solid 6.42:1, hover 5.05:1), so this is a
+    // timing race in the test, not a theme defect.
+    const finish = tour.getByRole('button', { name: 'Finish' });
+    let prev: string | undefined;
+    await expect
+      .poll(
+        async () => {
+          const color = await finish.evaluate((el) => getComputedStyle(el).color);
+          const settled = prev !== undefined && prev === color;
+          prev = color;
+          return settled;
+        },
+        { timeout: 5000 },
+      )
+      .toBe(true);
     expect(await new AxeBuilder({ page }).include('[role=dialog]').analyze()).toHaveProperty(
       'violations',
       [],

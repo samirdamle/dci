@@ -16,6 +16,7 @@ import { SegmentsPage } from './pages/marketing/segments';
 import { MarketingHome } from './pages/marketing-home';
 import { AccountRecordPage } from './pages/sales/account-record';
 import { AccountsPage } from './pages/sales/accounts';
+import { BriefsPage } from './pages/sales/briefs';
 import { LeadsPage } from './pages/sales/leads';
 import { OpportunitiesPage } from './pages/sales/opportunities';
 import { PipelinePage } from './pages/sales/pipeline';
@@ -44,6 +45,7 @@ export function App() {
                     <Route path="/sales/accounts" element={<AccountsPage />} />
                     <Route path="/sales/accounts/:id" element={<AccountRecordPage />} />
                     <Route path="/sales/leads" element={<LeadsPage />} />
+                    <Route path="/sales/briefs" element={<BriefsPage />} />
                     <Route path="/marketing" element={<MarketingHome />} />
                     <Route path="/marketing/campaigns" element={<CampaignsPage />} />
                     <Route path="/marketing/emails" element={<EmailSendsPage />} />

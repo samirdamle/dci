@@ -7,6 +7,7 @@ const ROUTES: Array<[string, string]> = [
   ['/sales/pipeline', 'Pipeline'],
   ['/sales/accounts', 'Accounts'],
   ['/sales/leads', 'Leads'],
+  ['/sales/briefs', 'Briefs & Catalog'],
   ['/marketing/campaigns', 'Campaigns'],
   ['/marketing/emails', 'Email sends'],
   ['/marketing/journeys', 'Journeys'],
@@ -98,7 +99,12 @@ test.describe('CRM views', () => {
     await expect(app.chat.action('Compare with selected')).toBeAttached();
   });
 
-  for (const [path] of [['/sales/pipeline'], ['/marketing/journeys'], ['/sales/opportunities']]) {
+  for (const [path] of [
+    ['/sales/pipeline'],
+    ['/marketing/journeys'],
+    ['/sales/opportunities'],
+    ['/sales/briefs'],
+  ]) {
     test(`${path} has no axe violations`, async ({ app, page }) => {
       await app.open(path!);
       await page.locator('[data-dci]').nth(3).waitFor();
