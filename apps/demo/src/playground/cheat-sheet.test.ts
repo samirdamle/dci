@@ -26,9 +26,11 @@ describe('cheatSheetRows', () => {
 
 describe('touchCheatSheetRows', () => {
   it('lists the Select mode gestures and leaves disabled ones out', () => {
-    const all = touchCheatSheetRows(resolveBindings()).map(([k]) => k);
-    expect(all).toEqual(['Select', 'Long-press', 'Tap', 'Drag', 'Double-tap']);
-    const some = touchCheatSheetRows(resolveBindings({ longPress: false, windowSelect: false }));
-    expect(some.map(([k]) => k)).toEqual(['Select', 'Tap', 'Double-tap']);
+    const defaults = touchCheatSheetRows(resolveBindings()).map(([k]) => k);
+    expect(defaults).toEqual(['Select', 'Tap', 'Drag', 'Double-tap']);
+    const withLongPress = touchCheatSheetRows(
+      resolveBindings({ longPress: true, windowSelect: false }),
+    );
+    expect(withLongPress.map(([k]) => k)).toEqual(['Select', 'Long-press', 'Tap', 'Double-tap']);
   });
 });

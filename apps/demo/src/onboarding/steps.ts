@@ -32,7 +32,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     hint: 'Hold the key and click any deal below.',
     touch: {
       gesture: ['Select', 'Tap'],
-      hint: 'Tap Select under the deals, then tap one. Or long-press a deal.',
+      hint: 'Tap Select under the deals, then tap one.',
     },
     success: 'Selected. That deal is now the AI chat’s context.',
     isDone: (selected) => selected >= 1,

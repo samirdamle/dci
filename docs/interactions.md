@@ -65,15 +65,16 @@ words. The full spec is [text selection](text-selection.md).
 
 Touch screens have no modifier key, so DCI has a **Select mode** instead: while it's on, the
 gestures work without holding anything. Turn it on from your own button with
-`dci.setSelectMode(true)` (or `useSelectMode()` in React), or with a long press on a node.
+`dci.setSelectMode(true)` (or `useSelectMode()` in React), or opt into long-press with
+`bindings: { longPress: true }`.
 
 | Gesture                         | What it does                                                         |
 | ------------------------------- | -------------------------------------------------------------------- |
-| **Long-press** a node           | Turn Select mode on and select that node                             |
 | **Tap** (in Select mode)        | Toggle that node in or out, so taps build up a selection             |
 | **Tap** on empty space          | Clear the selection (inside DCI's `root` only)                       |
 | **Drag** (in Select mode)       | Window select, adding to the selection (left → right / right → left) |
 | **Double-tap** (in Select mode) | Select every sibling with the same `type`                            |
+| **Long-press** (opt-in)         | Turn Select mode on and select that node (`longPress: true`)         |
 
 ```ts
 import { createDci } from '@samirdamle/dci-core';
@@ -84,9 +85,9 @@ selectButton.onclick = () => dci.setSelectMode(!dci.isSelectMode());
 dci.on('selectmodechange', (on) => selectButton.classList.toggle('active', on));
 ```
 
-- **Long press** only applies to annotated nodes (never text fields), so the page keeps its own
-  long press (text selection, the context menu) everywhere else. Turn it off with
-  `bindings: { longPress: false }`.
+- **Long press** is off by default (`longPress: false`) so native mobile text selection works
+  everywhere when Select mode is off. Opt in with `bindings: { longPress: true }` (never fires on
+  text fields).
 - While Select mode is on, the root gets the `dci-select-mode` class: a drag draws the selection
   box instead of scrolling (it auto-scrolls at the screen edge), text can't be selected, and pinch
   zoom still works. Taps and drags outside the root are left alone.
@@ -155,7 +156,7 @@ createDci({
 | `wheelTraverse`           | `true`         | Mod+Wheel moves up and down the tree                                                |
 | `windowSelect`            | `true`         | Mod+Drag window select                                                              |
 | `selectSameType`          | `true`         | Mod+Double-click selects same-type siblings                                         |
-| `longPress`               | `true`         | Long press turns Select mode on (touch)                                             |
+| `longPress`               | `false`        | Long press turns Select mode on (touch, opt-in)                                     |
 | `keyboard`                | see below      | `false` turns off all selection keys                                                |
 | `keyboard.parent`         | `'ArrowUp'`    | Parent                                                                              |
 | `keyboard.child`          | `'ArrowDown'`  | First child                                                                         |
