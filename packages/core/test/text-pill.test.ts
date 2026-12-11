@@ -224,4 +224,38 @@ describe('text pill', () => {
     expect(pill.visible).toBe(true);
     pill.destroy();
   });
+
+  it('captures snapshot and opens chat even when iOS collapses selection before click', async () => {
+    const f = mountFixture('<p id="p">Q3 focus: convert Proposal-stage deals before winter.</p>');
+    const item = makeTextItem(f.get('#p'), 'convert Proposal-stage');
+    item.node = { ...item.node, marker: 'A' };
+    stubRect(item.range);
+    const addItem = vi.fn(() => true);
+    const { plumbing, opened } = plumbingFor(item, {
+      captureLive: () => (plumbing.getLiveItem() ? item : null),
+      addItem,
+    });
+    const pill = createTextPill({ plumbing });
+    pill.refresh();
+    expect(pill.visible).toBe(true);
+
+    const btn = pillButton()!;
+    btn.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'touch' }),
+    );
+    // Simulate iOS Safari collapsing window.getSelection() on tap before click fires.
+    plumbing.getLiveItem = () => null;
+    document.dispatchEvent(new Event('selectionchange'));
+    expect(pill.visible).toBe(true);
+
+    btn.dispatchEvent(
+      new PointerEvent('pointerup', { bubbles: true, composed: true, pointerType: 'touch' }),
+    );
+    btn.click();
+    await tick();
+    expect(addItem).toHaveBeenCalledWith(item);
+    expect(opened).toEqual([true]);
+    expect(pill.visible).toBe(false);
+    pill.destroy();
+  });
 });
