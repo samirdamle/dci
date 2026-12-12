@@ -1,9 +1,9 @@
 # Browser extension
 
 The DCI extension brings DCI to any website, including sites that were never annotated. Turn it
-on for a tab, hold **Alt** (Option on macOS), click what you mean (a table row, a price, a
-paragraph) and ask about it. It uses `@samirdamle/dci-core`, so the gestures, highlights and chat
-are the same as in an app that integrates DCI.
+on for a tab, select text or hold **Alt** (Option on macOS) and click what you mean (a table
+row, a price, a paragraph), and ask about it. It uses `@samirdamle/dci-core`, so the gestures,
+highlights and chat are the same as in an app that integrates DCI.
 
 - [Install](#install)
 - [Use it](#use-it)
@@ -37,9 +37,10 @@ Pin the DCI icon to the toolbar so the popup is one click away.
 
 1. **Turn it on for a tab.** Use the popup's **Turn on for this tab**, or press **Alt+Shift+D**.
    The toolbar badge shows **ON**. The same action turns it off again.
-2. **Point.** Hold **Alt** and click something. Every DCI gesture works, from Alt+Shift+Click to
-   add, Alt+Drag to window-select and Alt+Double-click to select everything of the same kind, to
-   the arrow keys to move through the page's structure. See
+2. **Point or select text.** Drag across any text and click **Ask about this** (or press
+   **Alt+Enter**), or hold **Alt** and click an element. Every DCI gesture works, from
+   Alt+Shift+Click to add, Alt+Drag to window-select and Alt+Double-click to select everything of
+   the same kind, to the arrow keys to move through the page's structure. See
    [Interactions](interactions.md) for the full list.
 3. **Ask.** Type a question in the chat next to the selection and press Enter.
 
@@ -121,6 +122,8 @@ offline placeholder):
 - **Your question.**
 - **The items you selected:**
   - their inferred or annotated fields;
+  - for selected text spans, the quoted text you selected (up to 2,000 characters), plus the chain
+    of items around it;
   - for other elements, the tag, visible text (up to 500 characters), `aria-label`, `alt`,
     `title`, link address, a form field's value if you selected that field, and a short CSS path;
   - the chain of items they sit in (for example, the table and page region around a row).
@@ -129,7 +132,8 @@ offline placeholder):
   - query parameters that commonly carry credentials (`token`, `access_token`, `code`, `key`,
     `secret`, `password`, `session`, `sig`, `X-Amz-…` and similar) are replaced with `redacted`.
 
-Password fields are never read: selecting one sends only its label.
+Password fields and editable inputs (`input`, `textarea`, `contenteditable`) are never captured by
+text selection, and selecting a password field sends only its label.
 
 Other form values are sent only if you select that field itself: the text of a row or section never
 includes what's typed into its fields. Text shown elsewhere on the page is not sent unless you

@@ -52,7 +52,8 @@ comments, descriptions, email bodies, documents.
    the same selection limits as element selections.
 4. Keep every existing gesture working unchanged: Alt+Click still selects a
    node, Alt+Drag still window-selects nodes and never selects text, and
-   touch long-press still arms Select mode only on annotated nodes.
+   mobile long-press stays free for native text selection when Select mode
+   is off (`bindings.longPress` defaults to `false`).
 5. Work on touch, where there is no Alt key, via the native selection
    handles plus the floating pill.
 
@@ -110,11 +111,11 @@ and the screen-reader path.
 
 There is no Alt key on touch, so the pill is the touch path. The user selects
 text with the native long-press handles, and the pill appears by the
-selection. DCI's own long-press gesture is unchanged: it fires only on
-annotated nodes, so the host keeps its own long press (text selection, the
-context menu) everywhere else. In Select mode, a drag draws the window-select
-box instead of selecting text, as today; the pill does not appear from a
-Select-mode drag.
+selection. Because `bindings.longPress` defaults to `false`, DCI leaves
+long-press to the browser everywhere when Select mode is off (hosts that want
+long-press element selection can opt in with `bindings: { longPress: true }`).
+In Select mode, a drag draws the window-select box instead of selecting text,
+as today; the pill does not appear from a Select-mode drag.
 
 ### 3.5 What the user sees in the chat
 
