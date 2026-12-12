@@ -67,6 +67,46 @@ test.describe('browser extension', () => {
     await expect(chips).toHaveText(['Orders']);
   });
 
+  test('text selection shows Ask about this and sends the excerpt', async ({ page, extension }) => {
+    await openPage(
+      page,
+      `
+      <title>Briefs</title>
+      <article>
+        <h1>Supply Brief</h1>
+        <p id="prose">Daypack 22L carries a 55% margin and ships within 14 days.</p>
+      </article>`,
+      '/briefs',
+    );
+    await extension.toggle(page);
+
+    const para = page.locator('#prose');
+    const box = (await para.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 4, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 4, y, { steps: 12 });
+    await page.mouse.up();
+
+    const pill = page.locator('dci-root .text-pill');
+    await expect(pill).toHaveAttribute('data-visible', 'true');
+    await pill.click();
+
+    await expect(chat(page)).toBeVisible();
+    await expect(chat(page).locator('.chip[data-text] .name')).toContainText('Daypack 22L');
+    await expect(chat(page).locator('.chip[data-text] .marker')).toHaveText('A');
+
+    await chat(page).locator('textarea').fill('Summarize this');
+    await page.keyboard.press('Enter');
+    await expect(chat(page).locator('.msg.assistant')).toContainText(
+      'Context (1 selected item) and prompt passed on to model.',
+    );
+
+    // Toggling off tears down the pill and highlight cleanly.
+    await extension.toggle(page);
+    await expect(page.locator('dci-root')).toHaveCount(0);
+  });
+
   test('leaves pages that run their own DCI alone', async ({ page, extension }) => {
     // A page with its own DCI has a <dci-root>.
     await openPage(page, `${PLAIN}<dci-root></dci-root>`, '/own-dci');
