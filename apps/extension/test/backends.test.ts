@@ -202,4 +202,41 @@ describe('Claude backend', () => {
     const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(init.body as string)).not.toHaveProperty('fallbacks');
   });
+
+  it('forwards selected text excerpts without serialized range endpoints', async () => {
+    const fetch = vi.fn(async () => streamResponse(claudeStream(['Yes.'])));
+    const backend = claudeBackend({
+      apiKey: 'sk-test',
+      model: 'claude-sonnet-5-5',
+      history: memoryHistory(),
+      fetch,
+    });
+    const textReq: DciRequest = {
+      v: 1,
+      sessionId: 's-text',
+      prompt: 'Summarize this clause',
+      context: [
+        {
+          marker: 'A',
+          label: 'Orders ship within 14 days for Daypack 22L.',
+          data: {},
+          source: 'text',
+          text: {
+            excerpt: 'Orders ship within 14 days for Daypack 22L.',
+            truncated: false,
+            start: { path: 'article > p', offset: 0 },
+            end: { path: 'article > p', offset: 42 },
+          },
+        },
+      ],
+      page: { url: 'https://shop.example/briefs', title: 'Briefs' },
+    };
+    const events = await collect(backend(textReq, new AbortController().signal));
+    expect(events).toEqual([{ type: 'text-delta', text: 'Yes.' }]);
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    const turn = body.messages[0].content as string;
+    expect(turn).toContain('Orders ship within 14 days for Daypack 22L.');
+    expect(turn).not.toContain('article > p');
+  });
 });
