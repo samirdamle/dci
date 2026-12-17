@@ -166,14 +166,6 @@ export function createTextPill(options: TextPillOptions): TextPill {
   let pressedItem: TextSelectionItem | null = null;
   let pillReleaseTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function label(open: boolean): string {
-    return open ? '+ Add to chat' : (plumbing?.actionLabel ?? 'Ask about this');
-  }
-
-  function accessibleName(open: boolean): string {
-    return open ? 'Add selection to chat' : 'Ask about this selection';
-  }
-
   function position(item: TextSelectionItem) {
     let rect: DOMRect;
     try {
@@ -204,8 +196,8 @@ export function createTextPill(options: TextPillOptions): TextPill {
     const open = plumbing?.isChatOpen() ?? false;
     const excerpt = excerptOf(item);
     const count = charCountOf(item);
-    button.textContent = label(open);
-    button.setAttribute('aria-label', accessibleName(open));
+    button.textContent = open ? '+ Add to chat' : (plumbing?.actionLabel ?? 'Ask about this');
+    button.setAttribute('aria-label', open ? 'Add selection to chat' : 'Ask about this selection');
     button.title = excerpt ? `“${excerpt}” (${count} characters)` : `${count} characters`;
     if (!position(item)) {
       hide();
@@ -389,12 +381,8 @@ export function createTextPill(options: TextPillOptions): TextPill {
     scheduleRefresh();
   }
 
-  const onButtonPressStart = () => {
-    startPillPress();
-  };
-
-  button.addEventListener('touchstart', onButtonPressStart, { passive: true });
-  button.addEventListener('pointerdown', onButtonPressStart);
+  button.addEventListener('touchstart', startPillPress, { passive: true });
+  button.addEventListener('pointerdown', startPillPress);
   button.addEventListener('click', () => void onTap());
   document.addEventListener('selectionchange', onSelectionChange);
   window.addEventListener('pointerdown', onPressStart, true);
@@ -416,8 +404,8 @@ export function createTextPill(options: TextPillOptions): TextPill {
       if (settleFrame && typeof cancelAnimationFrame === 'function')
         cancelAnimationFrame(settleFrame);
       settleFrame = 0;
-      button.removeEventListener('touchstart', onButtonPressStart);
-      button.removeEventListener('pointerdown', onButtonPressStart);
+      button.removeEventListener('touchstart', startPillPress);
+      button.removeEventListener('pointerdown', startPillPress);
       document.removeEventListener('selectionchange', onSelectionChange);
       window.removeEventListener('pointerdown', onPressStart, true);
       disarmPressEnd();
