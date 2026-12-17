@@ -159,6 +159,8 @@ export function createTextPill(options: TextPillOptions): TextPill {
   let settleFrame = 0;
   /** A mouse/touch press on the page is in progress: the selection has not settled yet. */
   let pressing = false;
+  /** Whether the lazy press-end listeners are currently registered (#145). */
+  let pressEndArmed = false;
   /** A press started on the pill itself; keep the pill alive if iOS collapses the selection before click. */
   let pillPressing = false;
   let pressedItem: TextSelectionItem | null = null;
@@ -253,7 +255,31 @@ export function createTextPill(options: TextPillOptions): TextPill {
     if (!settleFrame) setTimeout(run, 0);
   }
 
+  /**
+   * Press-end listeners exist only while a press is in flight (#145):
+   * `onPressEnd` is meaningless at idle, and idle `pointerup`/
+   * `pointercancel` break the documented idle listener set (runtime perf
+   * budget). Registered on press start — page press or pill press (the
+   * latter also covers a pill `touchstart` with no window pointerdown
+   * yet) — and removed when the press ends or on destroy. Capture phase
+   * exactly as the old idle registration, mirrored on removal.
+   */
+  function armPressEnd() {
+    if (pressEndArmed) return;
+    pressEndArmed = true;
+    window.addEventListener('pointerup', onPressEnd, true);
+    window.addEventListener('pointercancel', onPressEnd, true);
+  }
+
+  function disarmPressEnd() {
+    if (!pressEndArmed) return;
+    pressEndArmed = false;
+    window.removeEventListener('pointerup', onPressEnd, true);
+    window.removeEventListener('pointercancel', onPressEnd, true);
+  }
+
   function startPillPress() {
+    armPressEnd();
     clearTimeout(pillReleaseTimer);
     pillReleaseTimer = undefined;
     if (pillPressing) return;
@@ -334,9 +360,15 @@ export function createTextPill(options: TextPillOptions): TextPill {
       return;
     }
     pressing = true;
+    armPressEnd();
   }
 
   function onPressEnd(e: Event) {
+    // Also reached via the idle `mouseup` listener (mouse path, or a
+    // mouseup with no pointerup): either way the press is over, so the
+    // lazy listeners come off. A later idle mouseup re-enters harmlessly
+    // with nothing armed, exactly as the old idle handlers did.
+    disarmPressEnd();
     pressing = false;
     if (pillPressing) {
       if (e.type === 'pointercancel') {
@@ -366,8 +398,6 @@ export function createTextPill(options: TextPillOptions): TextPill {
   button.addEventListener('click', () => void onTap());
   document.addEventListener('selectionchange', onSelectionChange);
   window.addEventListener('pointerdown', onPressStart, true);
-  window.addEventListener('pointerup', onPressEnd, true);
-  window.addEventListener('pointercancel', onPressEnd, true);
   window.addEventListener('mouseup', onPressEnd, true);
   window.addEventListener('pointerdown', onPointerDown, true);
   window.addEventListener('scroll', onScrollResize, true);
@@ -390,8 +420,7 @@ export function createTextPill(options: TextPillOptions): TextPill {
       button.removeEventListener('pointerdown', onButtonPressStart);
       document.removeEventListener('selectionchange', onSelectionChange);
       window.removeEventListener('pointerdown', onPressStart, true);
-      window.removeEventListener('pointerup', onPressEnd, true);
-      window.removeEventListener('pointercancel', onPressEnd, true);
+      disarmPressEnd();
       window.removeEventListener('mouseup', onPressEnd, true);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('scroll', onScrollResize, true);
