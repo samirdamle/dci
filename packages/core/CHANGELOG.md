@@ -1,5 +1,13 @@
 # @samirdamle/dci-core
 
+## 1.1.1
+
+### Patch Changes
+
+- [#146](https://github.com/samirdamle/dci/pull/146) [`c95ad58`](https://github.com/samirdamle/dci/commit/c95ad58280958084f726e83dd9c005c90de97821) Thanks [@samirdamle](https://github.com/samirdamle)! - Lazy-register the text pill's window `pointerup`/`pointercancel` press-end listeners on press start and remove them when the press ends, restoring the documented idle listener set (the idle registrations broke the nightly runtime perf budget). Press-end behaviour is unchanged for pointer, mouse, and pill-touch presses.
+- Updated dependencies []:
+  - @samirdamle/dci-protocol@1.1.1
+
 ## 1.1.0
 
 ### Minor Changes

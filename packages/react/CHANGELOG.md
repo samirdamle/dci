@@ -1,5 +1,12 @@
 # @samirdamle/dci-react
 
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`c95ad58`](https://github.com/samirdamle/dci/commit/c95ad58280958084f726e83dd9c005c90de97821)]:
+  - @samirdamle/dci-core@1.1.1
+
 ## 1.1.0
 
 ### Minor Changes
