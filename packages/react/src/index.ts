@@ -8,7 +8,7 @@
 import { dciAttr, type DciAttrValue } from '@samirdamle/dci-core';
 
 /** Package version. */
-export const VERSION: string = '1.1.0';
+export const VERSION: string = '1.1.1';
 
 export { DciProvider, useDci, type DciProviderProps } from './provider';
 export {
