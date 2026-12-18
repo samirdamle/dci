@@ -53,8 +53,14 @@ function pillButton() {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
+
+/** How many times a window add/removeEventListener spy saw `type`. */
+function listenerCalls(spy: { mock: { calls: unknown[][] } }, type: string) {
+  return spy.mock.calls.filter(([t]) => t === type);
+}
 
 describe('text pill', () => {
   it('shows above the range with the action label, and hides when the range goes away', async () => {
@@ -257,5 +263,155 @@ describe('text pill', () => {
     expect(opened).toEqual([true]);
     expect(pill.visible).toBe(false);
     pill.destroy();
+  });
+
+  // The press-end listeners are lazy (#145): `onPressEnd` only matters
+  // after a press starts, so `pointerup`/`pointercancel` must not sit on
+  // window at idle — the documented idle listener set (runtime perf
+  // budget) has no room for them.
+  it('registers pointerup/pointercancel only during a press, once, and removes them on pointerup', async () => {
+    const f = mountFixture('<p id="p">Q3 focus: convert Proposal-stage deals before winter.</p>');
+    const item = makeTextItem(f.get('#p'), 'convert Proposal-stage');
+    stubRect(item.range);
+    const { plumbing } = plumbingFor(item);
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const pill = createTextPill({ plumbing });
+
+    // Idle: neither press-end listener is registered.
+    expect(listenerCalls(add, 'pointerup')).toEqual([]);
+    expect(listenerCalls(add, 'pointercancel')).toEqual([]);
+
+    // Press starts: both register, capture phase as before. A repeated
+    // pointerdown (second finger) does not register them again.
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    expect(listenerCalls(add, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(add, 'pointercancel')).toHaveLength(1);
+    expect(listenerCalls(add, 'pointerup')[0]?.[2]).toBe(true);
+    expect(listenerCalls(add, 'pointercancel')[0]?.[2]).toBe(true);
+
+    // While pressing, refresh stays suppressed.
+    pill.refresh();
+    expect(pill.visible).toBe(false);
+
+    // Press ends: both are removed (capture flag mirrored, so the
+    // removal actually matches) and the settle refresh shows the pill.
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+    expect(listenerCalls(remove, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(remove, 'pointercancel')).toHaveLength(1);
+    expect(listenerCalls(remove, 'pointerup')[0]?.[2]).toBe(true);
+    expect(listenerCalls(remove, 'pointercancel')[0]?.[2]).toBe(true);
+    await frame();
+    expect(pill.visible).toBe(true);
+    pill.destroy();
+  });
+
+  it('removes the press-end listeners on pointercancel and refreshes after it', async () => {
+    const f = mountFixture('<p id="p">Q3 focus: convert Proposal-stage deals before winter.</p>');
+    const item = makeTextItem(f.get('#p'), 'convert Proposal-stage');
+    stubRect(item.range);
+    const { plumbing } = plumbingFor(item);
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const pill = createTextPill({ plumbing });
+    expect(listenerCalls(add, 'pointerup')).toEqual([]);
+
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    expect(listenerCalls(add, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(add, 'pointercancel')).toHaveLength(1);
+    pill.refresh();
+    expect(pill.visible).toBe(false);
+
+    window.dispatchEvent(
+      new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch' }),
+    );
+    expect(listenerCalls(remove, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(remove, 'pointercancel')).toHaveLength(1);
+    await frame();
+    expect(pill.visible).toBe(true);
+    pill.destroy();
+  });
+
+  it('keeps the mouse path: idle mouseup ends the press, disarms, and refreshes', async () => {
+    const f = mountFixture('<p id="p">Q3 focus: convert Proposal-stage deals before winter.</p>');
+    const item = makeTextItem(f.get('#p'), 'convert Proposal-stage');
+    stubRect(item.range);
+    const { plumbing } = plumbingFor(item);
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const pill = createTextPill({ plumbing });
+
+    // The idle `mouseup` listener stays: a mouseup with no preceding
+    // pointerdown still schedules the settle refresh.
+    window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    await frame();
+    expect(pill.visible).toBe(true);
+
+    // A mouse press suppresses refresh; mouseup (no pointerup) ends it,
+    // removes the lazy press-end listeners, and refresh resumes.
+    pill.hide();
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+    expect(listenerCalls(add, 'pointerup')).toHaveLength(1);
+    pill.refresh();
+    expect(pill.visible).toBe(false);
+    window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    expect(listenerCalls(remove, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(remove, 'pointercancel')).toHaveLength(1);
+    await frame();
+    expect(pill.visible).toBe(true);
+    pill.destroy();
+  });
+
+  it('arms the press-end listeners for a pill press started by touchstart', async () => {
+    const f = mountFixture('<p id="p">Q3 focus: convert Proposal-stage deals before winter.</p>');
+    const item = makeTextItem(f.get('#p'), 'convert Proposal-stage');
+    stubRect(item.range);
+    const { plumbing } = plumbingFor(item);
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const pill = createTextPill({ plumbing });
+    pill.refresh();
+    expect(pill.visible).toBe(true);
+    expect(listenerCalls(add, 'pointerup')).toEqual([]);
+
+    // A touchstart on the pill itself (no window pointerdown seen yet)
+    // still arms press-end, so the pill-press cleanup on pointerup runs.
+    const btn = pillButton()!;
+    btn.dispatchEvent(new Event('touchstart', { bubbles: true, composed: true }));
+    expect(listenerCalls(add, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(add, 'pointercancel')).toHaveLength(1);
+
+    btn.dispatchEvent(
+      new PointerEvent('pointerup', { bubbles: true, composed: true, pointerType: 'touch' }),
+    );
+    expect(listenerCalls(remove, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(remove, 'pointercancel')).toHaveLength(1);
+    pill.destroy();
+  });
+
+  it('destroy during a press removes the press-end listeners', async () => {
+    const f = mountFixture('<p id="p">Q3 focus: convert Proposal-stage deals before winter.</p>');
+    const item = makeTextItem(f.get('#p'), 'convert Proposal-stage');
+    stubRect(item.range);
+    const { plumbing } = plumbingFor(item);
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const pill = createTextPill({ plumbing });
+    expect(listenerCalls(add, 'pointerup')).toEqual([]);
+
+    window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    expect(listenerCalls(add, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(add, 'pointercancel')).toHaveLength(1);
+
+    pill.destroy();
+    expect(listenerCalls(remove, 'pointerup')).toHaveLength(1);
+    expect(listenerCalls(remove, 'pointercancel')).toHaveLength(1);
+
+    // Nothing is left behind to react to the press ending afterwards.
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+    await frame();
+    expect(pill.visible).toBe(false);
+    expect(pillButton()).toBeNull();
   });
 });
