@@ -236,6 +236,15 @@ importers:
         specifier: workspace:*
         version: link:../protocol
 
+  packages/narrate:
+    dependencies:
+      '@samirdamle/dci-core':
+        specifier: workspace:*
+        version: link:../core
+      '@samirdamle/dci-protocol':
+        specifier: workspace:*
+        version: link:../protocol
+
   packages/protocol: {}
 
   packages/react:
