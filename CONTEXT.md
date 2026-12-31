@@ -71,4 +71,3 @@ _Avoid_: Paint mode, pen tool
 **Node Reference**:
 A short per-request key (reusing a Marker such as `A`, or an index key such as `n1`) that links Timeline events to an entry in `context` without duplicating its payload.
 _Avoid_: Pointer ID, element copy
-

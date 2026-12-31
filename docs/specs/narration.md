@@ -3,6 +3,7 @@
 > **Status:** Draft specification, agreed in `/grill-with-docs` (Rounds 1–3).
 > **Glossary:** [CONTEXT.md](../../CONTEXT.md)
 > **ADRs:**
+>
 > - [0001-tinyasr-single-threaded-wasm.md](../adr/0001-tinyasr-single-threaded-wasm.md)
 > - [0002-hybrid-timeline-protocol-v1.md](../adr/0002-hybrid-timeline-protocol-v1.md)
 > - [0003-separate-dci-narrate-package.md](../adr/0003-separate-dci-narrate-package.md)
@@ -12,6 +13,7 @@
 Users should converse with an AI agent the same way they explain something at a whiteboard: point at elements, select items, circle or draw arrows, and talk at the same time.
 
 **v1 goals:**
+
 1. Record microphone speech locally using TinyASR WASM (~30–38 MiB language pack) behind a pluggable **STT Adapter**.
 2. Capture **Word Timestamps**, **Pointer Dwells**, **Selections**, and auto-classified **Ink Marks** on a single monotonic clock.
 3. Align words to DCI Nodes with an asymmetric window (`[-800ms, +300ms]`) so deictic words ("this", "these", "here") bind to exact IDs.
@@ -20,6 +22,7 @@ Users should converse with an AI agent the same way they explain something at a 
 6. Enforce DCI's **Private Node** rules across pointer tracking, hit-testing, timeline payloads, and snapshots.
 
 **Non-goals (v1):**
+
 - Full-duplex live voice / TTS responses / barge-in.
 - Scroll/viewport tracking during a single narration.
 - Automatic language switching via `tinylid`.
@@ -29,17 +32,18 @@ Users should converse with an AI agent the same way they explain something at a 
 
 ## 2. Package & Module Layout
 
-| Package / Path | Responsibility |
-| --- | --- |
-| `packages/protocol` | Additive `DciNarration` types and optional validation on `DciRequest.narration` (`PROTOCOL_VERSION = 1`). |
-| `packages/server` | `formatNarrationForPrompt(narration, context, options)` in XML, JSON, and Markdown. |
-| `packages/narrate` (`@samirdamle/dci-narrate`) | Framework-agnostic narration engine, TinyASR worker adapter, audio pipeline, ink overlay, stroke classifier, hit-tester, aligner, snapshot redactor, floating bar + review UI. |
-| `packages/narrate/src/react` (`@samirdamle/dci-narrate/react`) | Thin React bindings (`useNarration`, `<DciNarrationBar />`). |
-| `apps/demo` | End-to-end demo wired to mock mode and Claude backend (including multimodal snapshot handling when vision is enabled). |
+| Package / Path                                                 | Responsibility                                                                                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/protocol`                                            | Additive `DciNarration` types and optional validation on `DciRequest.narration` (`PROTOCOL_VERSION = 1`).                                                                      |
+| `packages/server`                                              | `formatNarrationForPrompt(narration, context, options)` in XML, JSON, and Markdown.                                                                                            |
+| `packages/narrate` (`@samirdamle/dci-narrate`)                 | Framework-agnostic narration engine, TinyASR worker adapter, audio pipeline, ink overlay, stroke classifier, hit-tester, aligner, snapshot redactor, floating bar + review UI. |
+| `packages/narrate/src/react` (`@samirdamle/dci-narrate/react`) | Thin React bindings (`useNarration`, `<DciNarrationBar />`).                                                                                                                   |
+| `apps/demo`                                                    | End-to-end demo wired to mock mode and Claude backend (including multimodal snapshot handling when vision is enabled).                                                         |
 
 ### Size budgets
 
 Add entries to `.size-limit.json` once `packages/narrate` is scaffolded:
+
 - `@samirdamle/dci-narrate` (without TinyASR WASM binary or model weights): target ≤ 20 KB gzipped.
 - `@samirdamle/dci-narrate/react` (ignoring core and react): target ≤ 2 KB gzipped.
 - Existing `dci-protocol`, `dci-core`, `dci-react`, and `dci-server` budgets MUST NOT regress.
@@ -129,6 +133,7 @@ export interface DciNarration {
 ### Protocol validation rules (`packages/protocol/src/validate.ts`)
 
 When `request.narration` is present:
+
 - Must be an object with `version === 1`, finite non-negative `durationMs`, string `language`, string `sttProvider`, and 2-number tuple `alignWindowMs`.
 - `nodes`, `words`, `pointer`, and `marks` must be arrays.
 - Every `node.contextIndex` must be an integer within `[0, request.context.length - 1]`.
@@ -165,7 +170,10 @@ export interface SttTranscriptChunk {
 
 export interface SttAdapter {
   readonly id: string;
-  load(options?: { onProgress?: (p: SttLoadProgress) => void; signal?: AbortSignal }): Promise<void>;
+  load(options?: {
+    onProgress?: (p: SttLoadProgress) => void;
+    signal?: AbortSignal;
+  }): Promise<void>;
   startStream(options: { language: string; sampleRate: number }): Promise<void>;
   pushPcm(chunk: Float32Array, offsetMs: number): void;
   finishStream(): Promise<SttTranscriptChunk>;
@@ -175,6 +183,7 @@ export interface SttAdapter {
 ```
 
 **TinyASR adapter (`createTinyAsrAdapter`):**
+
 - Runs single-threaded WASM inside a dedicated Web Worker (no `COOP`/`COEP` headers required; see ADR 0001).
 - Detects Relaxed SIMD via `WebAssembly.validate()` and falls back to baseline SIMD128 WASM.
 - Downloads language pack lazily on first narration click (default language `'en'`, configurable `modelBaseUrl`).
@@ -184,6 +193,7 @@ export interface SttAdapter {
 - Discards raw PCM buffers immediately after `finishStream()` or `abort()`.
 
 **Fallback adapter (`createWebSpeechAdapter`):**
+
 - Optional browser `SpeechRecognition` fallback when TinyASR download fails or device is offline without cache.
 - Produces approximate word timestamps (interpolated evenly over each utterance segment) and flags `sttProvider: 'web-speech'`.
 
@@ -214,6 +224,7 @@ export interface SttAdapter {
 ### 4.5 Temporal Aligner
 
 Pure function `alignTimeline({ words, pointer, marks, windowMs: [800, 300] })`:
+
 - For each word `[w.startMs, w.endMs]`, expands the match window to `[w.startMs - lookbackMs, w.endMs + lookaheadMs]`.
 - Attaches `refs` from any `dwell` or `select` event overlapping the expanded window, and any `mark` active in that window.
 - Attaches `markIds` from overlapping `marks`.
@@ -234,6 +245,7 @@ Pure function `alignTimeline({ words, pointer, marks, windowMs: [800, 300] })`:
 ## 5. Server Formatting (`@samirdamle/dci-server`)
 
 Add `formatNarrationForPrompt(narration, context, { style = 'xml' })`:
+
 - **XML (default):** `<narration duration_ms="..." language="..." provider="...">` with `<transcript>` (words with inline `[refs=...]` annotations only where refs change), `<pointer_events>`, `<ink_marks>`, and `<snapshot_meta>` note (never dumps raw base64 into text prompts).
 - **Markdown:** Human-readable bulleted timeline with bold node refs and arrow summaries (`Deal A -> Closed Won`).
 - **JSON:** Compact object omitting raw snapshot base64 bytes (servers pass image buffers separately to vision model APIs).
@@ -262,32 +274,33 @@ Add `formatNarrationForPrompt(narration, context, { style = 'xml' })`:
 
 ## 8. Failure Modes & Fallbacks
 
-| Failure | Behavior |
-| --- | --- |
-| Microphone permission denied | Show inline actionable error and leave chat composer ready for text. |
-| TinyASR model download fails / offline without cache | Surface retry button and offer optional Web Speech API or text fallback. |
-| Relaxed SIMD unsupported | Automatically load baseline SIMD128 WASM build. |
-| Web Worker crashes | Terminate worker, reset state to `error`, discard PCM, allow restart. |
-| `maxDurationMs` reached | Auto-stop recording cleanly and proceed to `transcribing` → `review`. |
-| `captureDom` throws (CORS/tainted canvas) | Fall back to schematic wireframe snapshot and log dev warning. |
-| Empty transcript after recording | Do not auto-send; keep ink marks available for retry or manual prompt typing. |
+| Failure                                              | Behavior                                                                      |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Microphone permission denied                         | Show inline actionable error and leave chat composer ready for text.          |
+| TinyASR model download fails / offline without cache | Surface retry button and offer optional Web Speech API or text fallback.      |
+| Relaxed SIMD unsupported                             | Automatically load baseline SIMD128 WASM build.                               |
+| Web Worker crashes                                   | Terminate worker, reset state to `error`, discard PCM, allow restart.         |
+| `maxDurationMs` reached                              | Auto-stop recording cleanly and proceed to `transcribing` → `review`.         |
+| `captureDom` throws (CORS/tainted canvas)            | Fall back to schematic wireframe snapshot and log dev warning.                |
+| Empty transcript after recording                     | Do not auto-send; keep ink marks available for retry or manual prompt typing. |
 
 ## 9. Implementation Milestones & TDD Plan
 
 Every milestone follows TDD and targets **≥ 80% line/branch coverage** on deterministic unit and integration tests.
 
-| Milestone | Scope | Verification |
-| --- | --- | --- |
-| **M0 — TinyASR Spike** | Verify exact `dkaraush/tinyasr` WASM release artifact URL, JS wrapper API, SIMD/Relaxed SIMD loading, and OPFS caching in Chromium without `COOP`/`COEP`. | Minimal runnable spike report + pinned artifact checksums. |
-| **M1 — Protocol & Server** | Add `DciNarration` types + validation in `packages/protocol`; add `formatNarrationForPrompt()` in `packages/server`. | Unit tests (valid/invalid schemas, backward compat, XML/Markdown/JSON escaping). |
-| **M2 — Pure Narration Engine** | Scaffold `packages/narrate`. Implement RDP simplifier, stroke classifier (`circle`, `lasso`, `arrow`, `line`, `underline`), geometric hit-tester, dwell tracker, temporal aligner (`[-800, +300]`), and `private` redaction. | Deterministic unit tests using synthetic strokes, clocks, and DOM fixtures. |
-| **M3 — Audio & STT Adapters** | Implement `SttAdapter`, `createFakeSttAdapter` (for tests), `createTinyAsrAdapter` (worker + OPFS/IDB cache + SIMD probe), and optional `createWebSpeechAdapter`. | Unit tests with fake worker/cache + integration test for lifecycle and PCM disposal. |
-| **M4 — Overlay, Bar & React** | Shadow DOM ink canvas, `Point`/`Draw` toggle, floating narration bar, review draft editor, wireframe snapshot renderer, `captureDom` hook, and `@samirdamle/dci-narrate/react`. | Component/controller tests + keyboard/a11y tests + `.size-limit.json` check. |
-| **M5 — Demo Integration & E2E** | Integrate `@samirdamle/dci-narrate` into `apps/demo` (mock mode + Claude backend with optional vision snapshot forwarding). | Playwright E2E covering record (fake STT) → dwell → draw circle/arrow → review → send → streamed reply + `private` redaction check. |
+| Milestone                       | Scope                                                                                                                                                                                                                        | Verification                                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **M0 — TinyASR Spike**          | Verify exact `dkaraush/tinyasr` WASM release artifact URL, JS wrapper API, SIMD/Relaxed SIMD loading, and OPFS caching in Chromium without `COOP`/`COEP`.                                                                    | Minimal runnable spike report + pinned artifact checksums.                                                                          |
+| **M1 — Protocol & Server**      | Add `DciNarration` types + validation in `packages/protocol`; add `formatNarrationForPrompt()` in `packages/server`.                                                                                                         | Unit tests (valid/invalid schemas, backward compat, XML/Markdown/JSON escaping).                                                    |
+| **M2 — Pure Narration Engine**  | Scaffold `packages/narrate`. Implement RDP simplifier, stroke classifier (`circle`, `lasso`, `arrow`, `line`, `underline`), geometric hit-tester, dwell tracker, temporal aligner (`[-800, +300]`), and `private` redaction. | Deterministic unit tests using synthetic strokes, clocks, and DOM fixtures.                                                         |
+| **M3 — Audio & STT Adapters**   | Implement `SttAdapter`, `createFakeSttAdapter` (for tests), `createTinyAsrAdapter` (worker + OPFS/IDB cache + SIMD probe), and optional `createWebSpeechAdapter`.                                                            | Unit tests with fake worker/cache + integration test for lifecycle and PCM disposal.                                                |
+| **M4 — Overlay, Bar & React**   | Shadow DOM ink canvas, `Point`/`Draw` toggle, floating narration bar, review draft editor, wireframe snapshot renderer, `captureDom` hook, and `@samirdamle/dci-narrate/react`.                                              | Component/controller tests + keyboard/a11y tests + `.size-limit.json` check.                                                        |
+| **M5 — Demo Integration & E2E** | Integrate `@samirdamle/dci-narrate` into `apps/demo` (mock mode + Claude backend with optional vision snapshot forwarding).                                                                                                  | Playwright E2E covering record (fake STT) → dwell → draw circle/arrow → review → send → streamed reply + `private` redaction check. |
 
 ## 10. Open Verification Items (M0 Spike)
 
 Before writing M3 production code, verify against the live `dkaraush/tinyasr` release artifacts:
+
 1. Exact WASM binary filenames (`tinyasr-relaxed.wasm` / baseline) and JS binding exports.
 2. Exact Hugging Face / CDN URLs and CORS headers for `en` language pack (~30–38 MiB) plus SHA-256 checksums.
 3. Exact AudioWorklet chunk size and PCM format expected by the WASM streaming API.
