@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { DciHandlerFn } from '@samirdamle/dci-server';
-import { formatContextForPrompt } from '@samirdamle/dci-server';
+import { formatContextForPrompt, formatNarrationForPrompt } from '@samirdamle/dci-server';
 import { ACTION_INSTRUCTIONS } from '../src/agent/actions';
 import { runCrmTool, TOOL_DEFINITIONS, toolLabel } from '../src/agent/crm-tools';
 import { dayOffset } from '../src/data/random';
@@ -34,6 +34,8 @@ function userTurn(req: Parameters<DciHandlerFn>[0], today: string): string {
     parts.push(
       `<selected_records>\n${formatContextForPrompt(req.context, { style: 'xml' })}\n</selected_records>`,
     );
+  if (req.narration)
+    parts.push(formatNarrationForPrompt(req.narration, req.context, { style: 'xml' }));
   const instruction = req.action ? ACTION_INSTRUCTIONS[req.action] : undefined;
   if (instruction)
     parts.push(`<suggested_action id="${req.action}">${instruction}</suggested_action>`);

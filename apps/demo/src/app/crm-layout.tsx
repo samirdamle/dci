@@ -10,6 +10,7 @@ import { SelectModeBar } from '@/playground/select-mode-bar';
 import { settingsToConfig, usePlayground } from '@/playground/settings-context';
 import { CrmClientActions } from './client-actions';
 import { DCI_CONFIG } from './dci-config';
+import { NarrationControl } from './narration-control';
 
 /**
  * CRM pages share one DCI instance, scoped to the page content (the sidebar
@@ -40,6 +41,7 @@ export function CrmLayout() {
       </div>
       {settings.chatUi === 'custom' && <CustomChat />}
       {!tourOpen && <SelectModeBar floating />}
+      <NarrationControl rootRef={main} />
       <PlaygroundDrawer />
     </DciProvider>
   );

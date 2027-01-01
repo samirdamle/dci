@@ -490,5 +490,11 @@ export function createMockResponder({ store, delayMs = 12, today }: MockResponde
       yield { type: 'text-delta', text: word };
       await sleep(delayMs, signal);
     }
+    if (req.narration && !signal.aborted) {
+      const snaps = req.narration.snapshots ?? [];
+      const redacted = snaps.reduce((sum, s) => sum + s.redactedCount, 0);
+      const summary = `\n\n_Narration:_ ${req.narration.words.length} words, ${req.narration.marks.length} ink marks, ${snaps.length} snapshot (${redacted} redacted).`;
+      yield { type: 'text-delta', text: summary };
+    }
   };
 }
