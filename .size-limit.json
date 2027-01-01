@@ -36,5 +36,21 @@
     "ignore": ["@samirdamle/dci-protocol"],
     "limit": "4 KB",
     "gzip": true
+  },
+  {
+    "name": "@samirdamle/dci-narrate",
+    "path": "packages/narrate/dist/index.js",
+    "import": "*",
+    "ignore": ["@samirdamle/dci-core", "@samirdamle/dci-protocol"],
+    "limit": "20 KB",
+    "gzip": true
+  },
+  {
+    "name": "@samirdamle/dci-narrate/react",
+    "path": "packages/narrate/dist/react.js",
+    "import": "*",
+    "ignore": ["@samirdamle/dci-core", "@samirdamle/dci-protocol", "react"],
+    "limit": "2 KB",
+    "gzip": true
   }
 ]
