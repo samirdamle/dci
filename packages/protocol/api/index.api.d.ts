@@ -58,6 +58,81 @@ interface DciContextNode {
     /** Present only when `source` is `'text'`. */
     text?: DciTextInfo;
 }
+/** Reference linking timeline events to an entry in `DciRequest.context`. */
+interface DciNarrationNodeRef {
+    /** Short key referenced by timeline events (reuses `marker` such as `"A"`, or `"n1"`). */
+    ref: string;
+    /** Index into `DciRequest.context` for the full `DciContextNode` payload. */
+    contextIndex: number;
+    /** Optional bounding box in viewport CSS pixels at capture time (`[x, y, w, h]`). */
+    rect?: [number, number, number, number];
+}
+/** A word transcribed during a narration with monotonic offsets in milliseconds. */
+interface DciNarrationWord {
+    text: string;
+    startMs: number;
+    endMs: number;
+    /** Optional confidence score in `[0, 1]` when supplied by the STT adapter. */
+    confidence?: number;
+    /** Node references active within the alignment window. */
+    refs?: string[];
+    /** Ink mark IDs drawn or active within the alignment window. */
+    markIds?: string[];
+}
+type DciInkKind = 'circle' | 'lasso' | 'arrow' | 'line' | 'underline' | 'freehand';
+/** A simplified, auto-classified freehand ink mark drawn on the narration overlay. */
+interface DciInkMark {
+    id: string;
+    kind: DciInkKind;
+    startMs: number;
+    endMs: number;
+    /** Normalized viewport coordinates `[x, y]` in `[0, 1]`. */
+    points: Array<[number, number]>;
+    /** Bounding box in normalized viewport coordinates `[x, y, w, h]`. */
+    bbox: [number, number, number, number];
+    /** Target node references hit by this mark (for `circle`, `lasso`, `line`, `underline`). */
+    refs?: string[];
+    /** Arrow start target when `kind === 'arrow'`. */
+    fromRef?: string;
+    /** Arrow end target when `kind === 'arrow'`. */
+    toRef?: string;
+}
+/** A pointer dwell or selection event recorded during narration. */
+interface DciNarrationPointerEvent {
+    kind: 'dwell' | 'select' | 'deselect';
+    timeMs: number;
+    endMs?: number;
+    ref: string;
+}
+/** An optional redacted viewport image with composited ink marks. */
+interface DciKeyframeSnapshot {
+    id: string;
+    timeMs: number;
+    mimeType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/svg+xml';
+    /** Base64-encoded image bytes (without data URL prefix), redacted before encoding. */
+    data: string;
+    width: number;
+    height: number;
+    source: 'dom' | 'wireframe';
+    /** Number of private or password regions masked in this snapshot. */
+    redactedCount: number;
+}
+/** Synchronized speech, pointer, selection, and ink timeline for one turn. */
+interface DciNarration {
+    version: 1;
+    durationMs: number;
+    language: string;
+    /** Provider identifier, e.g. `'tinyasr-wasm'`, `'web-speech'`, or custom adapter id. */
+    sttProvider: string;
+    /** Alignment window used on the client (`[lookbackMs, lookaheadMs]`). */
+    alignWindowMs: [number, number];
+    nodes: DciNarrationNodeRef[];
+    words: DciNarrationWord[];
+    pointer: DciNarrationPointerEvent[];
+    marks: DciInkMark[];
+    /** Present only when ink marks exist or the app enables vision snapshots. */
+    snapshots?: DciKeyframeSnapshot[];
+}
 /** Body of `POST {endpoint}`. */
 interface DciRequest {
     /** Protocol version (`PROTOCOL_VERSION`). */
@@ -71,6 +146,8 @@ interface DciRequest {
         url: string;
         title: string;
     };
+    /** Optional multimodal narration timeline (additive within protocol v1). */
+    narration?: DciNarration;
 }
 interface TextDeltaEvent {
     type: 'text-delta';
@@ -169,4 +246,4 @@ declare function decodeSSEStream(stream: ReadableStream<Uint8Array>): AsyncGener
 /** Package version. */
 declare const VERSION: string;
 
-export { type ClientActionEvent, type CustomEvent, type DciAncestor, type DciContextNode, type DciEvent, type DciEventType, type DciFallbackInfo, type DciRequest, type DciTextEndpoint, type DciTextInfo, type DoneEvent, ERROR_CODES, type ErrorEvent, PROTOCOL_VERSION, type SSEDecoder, type TextDeltaEvent, type ToolEndEvent, type ToolStartEvent, VERSION, type ValidationResult, createSSEDecoder, decodeSSEStream, encodeComment, encodeEvent, isDciRequest, isSupportedVersion, toEvent, validateRequest };
+export { type ClientActionEvent, type CustomEvent, type DciAncestor, type DciContextNode, type DciEvent, type DciEventType, type DciFallbackInfo, type DciInkKind, type DciInkMark, type DciKeyframeSnapshot, type DciNarration, type DciNarrationNodeRef, type DciNarrationPointerEvent, type DciNarrationWord, type DciRequest, type DciTextEndpoint, type DciTextInfo, type DoneEvent, ERROR_CODES, type ErrorEvent, PROTOCOL_VERSION, type SSEDecoder, type TextDeltaEvent, type ToolEndEvent, type ToolStartEvent, VERSION, type ValidationResult, createSSEDecoder, decodeSSEStream, encodeComment, encodeEvent, isDciRequest, isSupportedVersion, toEvent, validateRequest };
