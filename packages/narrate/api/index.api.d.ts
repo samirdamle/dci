@@ -1,5 +1,5 @@
-import { DciInkKind, DciContextNode, DciNarrationNodeRef, DciNarrationPointerEvent, DciNarrationWord, DciInkMark } from '@samirdamle/dci-protocol';
-import { ContextOptions } from '@samirdamle/dci-core';
+import { DciInkKind, DciContextNode, DciNarrationNodeRef, DciNarrationPointerEvent, DciNarrationWord, DciInkMark, DciKeyframeSnapshot, DciNarration } from '@samirdamle/dci-protocol';
+import { ContextOptions, Rect } from '@samirdamle/dci-core';
 
 /** A 2D coordinate tuple `[x, y]`. */
 type Point = [number, number];
@@ -332,6 +332,151 @@ interface WebSpeechAdapterOptions {
  */
 declare function createWebSpeechAdapter(options?: WebSpeechAdapterOptions): SttAdapter;
 
+type SnapshotMode = 'auto' | 'always' | 'never';
+interface DomCaptureResult {
+    mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+    data: string;
+}
+interface CaptureDomOptions {
+    redactRects: Rect[];
+    width: number;
+    height: number;
+}
+type CaptureDomFn = (options: CaptureDomOptions) => Promise<DomCaptureResult>;
+interface WireframeNode {
+    ref: string;
+    label?: string;
+    rect?: [number, number, number, number];
+}
+interface CollectRedactOptions {
+    attribute?: string;
+    redactSelectors?: string[];
+}
+/** Collect viewport bounding rects for private nodes, password inputs, and custom selectors. */
+declare function collectRedactRects(root: Element, options?: CollectRedactOptions): Rect[];
+interface WireframeInput {
+    id: string;
+    timeMs: number;
+    width: number;
+    height: number;
+    nodes: WireframeNode[];
+    marks: DciInkMark[];
+    redactRects: Rect[];
+}
+/** Build a schematic SVG snapshot containing only non-private node boxes, labels, ink, and masks. */
+declare function buildWireframeSvg(input: WireframeInput): DciKeyframeSnapshot;
+interface CaptureSnapshotOptions {
+    root?: Element;
+    attribute?: string;
+    redactSelectors?: string[];
+    mode?: SnapshotMode;
+    timeMs: number;
+    viewport: {
+        width: number;
+        height: number;
+    };
+    nodes: WireframeNode[];
+    marks: DciInkMark[];
+    captureDom?: CaptureDomFn;
+    maxBytes?: number;
+    id?: string;
+}
+/**
+ * Capture an optional redacted keyframe snapshot. Uses the pluggable `captureDom`
+ * hook when provided and falls back to a schematic wireframe SVG if absent or failing.
+ * Never calls `getDisplayMedia()`.
+ */
+declare function captureKeyframeSnapshot(options: CaptureSnapshotOptions): Promise<DciKeyframeSnapshot | null>;
+
+type NarrationStatus = 'idle' | 'loading-model' | 'recording' | 'transcribing' | 'review' | 'sending' | 'error';
+type NarrationInputMode = 'point' | 'draw';
+interface NarrationSendPayload {
+    prompt: string;
+    context: DciContextNode[];
+    narration: DciNarration;
+}
+interface NarrationState {
+    status: NarrationStatus;
+    inputMode: NarrationInputMode;
+    loadProgress: SttLoadProgress | null;
+    draft: string;
+    words: DciNarrationWord[];
+    nodes: DciNarrationNodeRef[];
+    context: DciContextNode[];
+    marks: DciInkMark[];
+    snapshot: DciKeyframeSnapshot | null;
+    warningRemainingMs: number | null;
+    error: string | null;
+    announcement: string;
+}
+interface NarrationControllerOptions {
+    stt: SttAdapter;
+    root?: Element;
+    attribute?: string;
+    language?: string;
+    autoSend?: boolean;
+    dwellThresholdMs?: number;
+    alignWindowMs?: [number, number];
+    maxDurationMs?: number;
+    maxMarks?: number;
+    maxPointsPerMark?: number;
+    snapshotMode?: SnapshotMode;
+    redactSelectors?: string[];
+    captureDom?: CaptureDomFn;
+    contextOptions?: ContextOptions;
+    existingSelection?: () => ExistingSelectionEntry[];
+    viewport?: () => {
+        width: number;
+        height: number;
+    };
+    now?: () => number;
+    startMic?: (onChunk: (pcm: Float32Array, offsetMs: number) => void) => Promise<MicCapture>;
+    onSend?: (payload: NarrationSendPayload) => Promise<void> | void;
+}
+interface NarrationController {
+    getState(): NarrationState;
+    subscribe(listener: (state: NarrationState) => void): () => void;
+    start(): Promise<void>;
+    stop(): Promise<void>;
+    toggle(): Promise<void>;
+    setInputMode(mode: NarrationInputMode): void;
+    toggleInputMode(): void;
+    movePointer(clientX: number, clientY: number): void;
+    recordSelectionChange(prev: Element[], next: Element[]): void;
+    addStroke(normalizedPoints: Point[], startMs?: number, endMs?: number): DciInkMark | null;
+    undoMark(): void;
+    clearMarks(): void;
+    setDraft(text: string): void;
+    removeRef(ref: string): void;
+    send(): Promise<boolean>;
+    continueRecording(): Promise<void>;
+    cancel(): void;
+    destroy(): void;
+}
+/**
+ * Framework-agnostic multimodal narration state machine. Orchestrates STT loading,
+ * microphone capture, pointer dwells, ink marks, alignment, redacted snapshots, and review.
+ */
+declare function createNarrationController(options: NarrationControllerOptions): NarrationController;
+
+interface NarrationOverlayOptions {
+    /** Hotkey to toggle narration. Default `Alt+Shift+V`. */
+    toggleKey?: string;
+    /** Key to toggle Point/Draw mode while recording. Default `'d'`. */
+    drawKey?: string;
+    /** Modifier key for transient drawing in Point mode. Default `false` (disabled). */
+    drawModifier?: 'shift' | 'ctrl' | 'meta' | false;
+}
+interface NarrationOverlay {
+    readonly host: HTMLElement;
+    destroy(): void;
+}
+/**
+ * Mount the Shadow DOM ink canvas and floating narration bar (no `innerHTML`).
+ * Wires keyboard shortcuts (`Alt+Shift+V`, `D`, `Ctrl/Cmd+Z`, `Esc`) and `aria-live`.
+ */
+declare function mountNarrationOverlay(controller: NarrationController, options?: NarrationOverlayOptions): NarrationOverlay;
+
 /**
  * Multimodal narration engine for DCI: coordinate simplification, freehand ink
  * stroke classification, geometric hit-testing, pointer dwell tracking, node
@@ -343,4 +488,4 @@ declare function createWebSpeechAdapter(options?: WebSpeechAdapterOptions): SttA
 /** Package version. */
 declare const VERSION: string;
 
-export { type AlignTimelineInput, DEFAULT_MAX_DURATION_MS, DURATION_WARNING_LEAD_MS, type DurationGuard, type DurationGuardOptions, type DwellTracker, type DwellTrackerOptions, type ExistingSelectionEntry, type FakeSttAdapter, type FakeSttAdapterOptions, type FakeSttStats, type FetchAndCacheOptions, type HitTestMarkOptions, type HitTestMarkResult, type MicCapture, type ModelCache, type NodeRefSnapshot, type NodeRefTable, type NodeRefTableOptions, type Point, type SimplifyOptions, type SpeechRecognitionLike, type SttAdapter, type SttContextHint, type SttLoadOptions, type SttLoadProgress, type SttStartOptions, type SttTranscriptChunk, type SttWord, TARGET_SAMPLE_RATE, TINYASR_DEFAULT_MODEL, TINYASR_DEFAULT_MODEL_BASE_URL, TINYASR_DEFAULT_VAD, TINYASR_DEFAULT_WASM_BASE_URL, type TinyAsrAdapterOptions, type TinyAsrEvent, type TinyAsrEventAccumulator, type TinyAsrRawWord, type TinyAsrWorkerLike, VERSION, type WebSpeechAdapterOptions, alignTimeline, arrowEndpoints, classifyStroke, clearPcmBuffer, computeBbox, createDefaultModelCache, createDurationGuard, createDwellTracker, createFakeSttAdapter, createMemoryCache, createNodeRefTable, createTinyAsrAdapter, createTinyAsrEventAccumulator, createWebSpeechAdapter, downsampleTo16k, fetchAndCacheModel, hitTestMark, hitTestPoint, isPrivateOrInside, normalizePoint, rdpSimplify, simplifyStroke, startMicCapture };
+export { type AlignTimelineInput, type CaptureDomFn, type CaptureDomOptions, type CaptureSnapshotOptions, type CollectRedactOptions, DEFAULT_MAX_DURATION_MS, DURATION_WARNING_LEAD_MS, type DomCaptureResult, type DurationGuard, type DurationGuardOptions, type DwellTracker, type DwellTrackerOptions, type ExistingSelectionEntry, type FakeSttAdapter, type FakeSttAdapterOptions, type FakeSttStats, type FetchAndCacheOptions, type HitTestMarkOptions, type HitTestMarkResult, type MicCapture, type ModelCache, type NarrationController, type NarrationControllerOptions, type NarrationInputMode, type NarrationOverlay, type NarrationOverlayOptions, type NarrationSendPayload, type NarrationState, type NarrationStatus, type NodeRefSnapshot, type NodeRefTable, type NodeRefTableOptions, type Point, type SimplifyOptions, type SnapshotMode, type SpeechRecognitionLike, type SttAdapter, type SttContextHint, type SttLoadOptions, type SttLoadProgress, type SttStartOptions, type SttTranscriptChunk, type SttWord, TARGET_SAMPLE_RATE, TINYASR_DEFAULT_MODEL, TINYASR_DEFAULT_MODEL_BASE_URL, TINYASR_DEFAULT_VAD, TINYASR_DEFAULT_WASM_BASE_URL, type TinyAsrAdapterOptions, type TinyAsrEvent, type TinyAsrEventAccumulator, type TinyAsrRawWord, type TinyAsrWorkerLike, VERSION, type WebSpeechAdapterOptions, type WireframeInput, type WireframeNode, alignTimeline, arrowEndpoints, buildWireframeSvg, captureKeyframeSnapshot, classifyStroke, clearPcmBuffer, collectRedactRects, computeBbox, createDefaultModelCache, createDurationGuard, createDwellTracker, createFakeSttAdapter, createMemoryCache, createNarrationController, createNodeRefTable, createTinyAsrAdapter, createTinyAsrEventAccumulator, createWebSpeechAdapter, downsampleTo16k, fetchAndCacheModel, hitTestMark, hitTestPoint, isPrivateOrInside, mountNarrationOverlay, normalizePoint, rdpSimplify, simplifyStroke, startMicCapture };

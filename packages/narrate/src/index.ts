@@ -89,3 +89,30 @@ export {
   type SpeechRecognitionLike,
   type WebSpeechAdapterOptions,
 } from './stt/web-speech';
+export {
+  buildWireframeSvg,
+  captureKeyframeSnapshot,
+  collectRedactRects,
+  type CaptureDomFn,
+  type CaptureDomOptions,
+  type CaptureSnapshotOptions,
+  type CollectRedactOptions,
+  type DomCaptureResult,
+  type SnapshotMode,
+  type WireframeInput,
+  type WireframeNode,
+} from './snapshot';
+export {
+  createNarrationController,
+  type NarrationController,
+  type NarrationControllerOptions,
+  type NarrationInputMode,
+  type NarrationSendPayload,
+  type NarrationState,
+  type NarrationStatus,
+} from './controller';
+export {
+  mountNarrationOverlay,
+  type NarrationOverlay,
+  type NarrationOverlayOptions,
+} from './overlay';
