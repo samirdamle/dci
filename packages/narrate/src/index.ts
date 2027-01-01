@@ -35,3 +35,57 @@ export {
 } from './refs';
 export { createDwellTracker, type DwellTracker, type DwellTrackerOptions } from './dwell';
 export { alignTimeline, type AlignTimelineInput } from './align';
+export type {
+  SttAdapter,
+  SttContextHint,
+  SttLoadOptions,
+  SttLoadProgress,
+  SttStartOptions,
+  SttTranscriptChunk,
+  SttWord,
+} from './stt/types';
+export {
+  createFakeSttAdapter,
+  type FakeSttAdapter,
+  type FakeSttAdapterOptions,
+  type FakeSttStats,
+} from './stt/fake';
+export {
+  createDefaultModelCache,
+  createMemoryCache,
+  fetchAndCacheModel,
+  type FetchAndCacheOptions,
+  type ModelCache,
+} from './stt/cache';
+export {
+  clearPcmBuffer,
+  createDurationGuard,
+  DEFAULT_MAX_DURATION_MS,
+  downsampleTo16k,
+  DURATION_WARNING_LEAD_MS,
+  startMicCapture,
+  TARGET_SAMPLE_RATE,
+  type DurationGuard,
+  type DurationGuardOptions,
+  type MicCapture,
+} from './stt/audio';
+export {
+  createTinyAsrEventAccumulator,
+  type TinyAsrEvent,
+  type TinyAsrEventAccumulator,
+  type TinyAsrRawWord,
+} from './stt/tinyasr-events';
+export {
+  createTinyAsrAdapter,
+  TINYASR_DEFAULT_MODEL,
+  TINYASR_DEFAULT_MODEL_BASE_URL,
+  TINYASR_DEFAULT_VAD,
+  TINYASR_DEFAULT_WASM_BASE_URL,
+  type TinyAsrAdapterOptions,
+  type TinyAsrWorkerLike,
+} from './stt/tinyasr';
+export {
+  createWebSpeechAdapter,
+  type SpeechRecognitionLike,
+  type WebSpeechAdapterOptions,
+} from './stt/web-speech';
