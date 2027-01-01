@@ -1,5 +1,11 @@
 # @samirdamle/dci-protocol
 
+## 1.2.0
+
+### Minor Changes
+
+- [#155](https://github.com/samirdamle/dci/pull/155) [`e908690`](https://github.com/samirdamle/dci/commit/e908690c3f7726a1f18839fe4b4c275bbcf6d02b) Thanks [@samirdamle](https://github.com/samirdamle)! - Add additive multimodal narration types and validation (`DciNarration`) inside protocol v1, and add `formatNarrationForPrompt()` for XML, Markdown, and JSON prompt formatting.
+
 ## 1.1.0
 
 ### Minor Changes
