@@ -1,5 +1,5 @@
-import { DciRequest, DciContextNode } from '@samirdamle/dci-protocol';
-export { DciContextNode, DciEvent, DciRequest } from '@samirdamle/dci-protocol';
+import { DciRequest, DciContextNode, DciNarration } from '@samirdamle/dci-protocol';
+export { DciContextNode, DciEvent, DciInkKind, DciInkMark, DciKeyframeSnapshot, DciNarration, DciNarrationNodeRef, DciNarrationPointerEvent, DciNarrationWord, DciRequest } from '@samirdamle/dci-protocol';
 export { D as DciHandlerFn, a as DciHandlerOptions, b as DciStream, c as DciStreamOptions, S as SSE_HEADERS, W as WebHandler, d as createDciStream, e as dciHandler } from './handler-5_jcYwh9.js';
 
 /** A request DCI can't handle; `status` is the HTTP status to answer with. */
@@ -27,6 +27,11 @@ interface FormatOptions {
  * ancestor paths and data. Put it next to the user's question.
  */
 declare function formatContextForPrompt(context: DciContextNode[], { style }?: FormatOptions): string;
+/**
+ * Format a multimodal narration timeline for an LLM prompt. Raw snapshot base64
+ * bytes are omitted so text prompts stay small; pass images separately to vision APIs.
+ */
+declare function formatNarrationForPrompt(narration: DciNarration, context: DciContextNode[], { style }?: FormatOptions): string;
 
 /**
  * Helpers for DCI endpoints: request parsing, event streaming and prompt formatting.
@@ -38,4 +43,4 @@ declare function formatContextForPrompt(context: DciContextNode[], { style }?: F
 /** Package version. */
 declare const VERSION: string;
 
-export { type ContextStyle, DciRequestError, type FormatOptions, VERSION, formatContextForPrompt, parseDciRequest };
+export { type ContextStyle, DciRequestError, type FormatOptions, VERSION, formatContextForPrompt, formatNarrationForPrompt, parseDciRequest };

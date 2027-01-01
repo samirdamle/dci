@@ -13,5 +13,21 @@ export { DciRequestError } from './errors';
 export { parseDciRequest } from './parse';
 export { createDciStream, SSE_HEADERS, type DciStream, type DciStreamOptions } from './stream';
 export { dciHandler, type DciHandlerFn, type DciHandlerOptions, type WebHandler } from './handler';
-export { formatContextForPrompt, type ContextStyle, type FormatOptions } from './format';
-export type { DciContextNode, DciEvent, DciRequest } from '@samirdamle/dci-protocol';
+export {
+  formatContextForPrompt,
+  formatNarrationForPrompt,
+  type ContextStyle,
+  type FormatOptions,
+} from './format';
+export type {
+  DciContextNode,
+  DciEvent,
+  DciInkKind,
+  DciInkMark,
+  DciKeyframeSnapshot,
+  DciNarration,
+  DciNarrationNodeRef,
+  DciNarrationPointerEvent,
+  DciNarrationWord,
+  DciRequest,
+} from '@samirdamle/dci-protocol';

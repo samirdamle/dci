@@ -3,7 +3,7 @@
     "name": "@samirdamle/dci-protocol",
     "path": "packages/protocol/dist/index.js",
     "import": "*",
-    "limit": "2 KB",
+    "limit": "3 KB",
     "gzip": true
   },
   {
