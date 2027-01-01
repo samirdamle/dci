@@ -98,6 +98,9 @@ importers:
       '@samirdamle/dci-core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@samirdamle/dci-narrate':
+        specifier: workspace:*
+        version: link:../../packages/narrate
       '@samirdamle/dci-protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -205,6 +208,9 @@ importers:
       '@samirdamle/dci-core':
         specifier: workspace:*
         version: link:../packages/core
+      '@samirdamle/dci-narrate':
+        specifier: workspace:*
+        version: link:../packages/narrate
       '@samirdamle/dci-protocol':
         specifier: workspace:*
         version: link:../packages/protocol

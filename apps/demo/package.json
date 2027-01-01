@@ -14,6 +14,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.129.0",
     "@samirdamle/dci-core": "workspace:*",
+    "@samirdamle/dci-narrate": "workspace:*",
     "@samirdamle/dci-protocol": "workspace:*",
     "@samirdamle/dci-react": "workspace:*",
     "@samirdamle/dci-server": "workspace:*",
